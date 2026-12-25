@@ -178,6 +178,16 @@ jobs:
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/KenDesk-${{ env.VERSION }}-x86_64.exe
 
+      - name: Build KenDesk Setup Installer (Inno Setup - EN/VI + Tray Autostart)
+        shell: powershell
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y
+          }
+          & $iscc "res\inno\kendesk_setup.iss"
+          Get-ChildItem ./SignOutput/KenDesk-Setup-*.exe
+
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
         with:

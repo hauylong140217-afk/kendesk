@@ -109,6 +109,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     );
   }
 
+  bool _isVietnamese() {
+    final lang = bind.mainGetLocalOptionSync(key: 'lang').toLowerCase();
+    return lang.startsWith('vi');
+  }
+
+  String _t(String en, String vi) => _isVietnamese() ? vi : en;
+
   Widget _buildKenDeskTopHeader(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
     return Container(
@@ -164,9 +171,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: Colors.white24),
             ),
-            child: const Text(
-              'Remote Control',
-              style: TextStyle(
+            child: Text(
+              _t('Remote Control', 'Điều khiển từ xa'),
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -295,7 +302,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Allow Remote Control',
+                                _t('Allow Remote Control', 'Cho phép điều khiển'),
                                 style: TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
@@ -304,7 +311,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Share your ID Address with your partner',
+                                _t('Share your ID Address with your partner',
+                                    'Gửi địa chỉ ID này cho đối tác để kết nối'),
                                 style: TextStyle(fontSize: 12, color: subColor),
                               ),
                             ],
@@ -342,9 +350,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                               ),
                               ElevatedButton.icon(
                                 icon: const Icon(Icons.copy_rounded, size: 14),
-                                label: const Text(
-                                  'Copy ID',
-                                  style: TextStyle(
+                                label: Text(
+                                  _t('Copy ID', 'Sao chép ID'),
+                                  style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600),
                                 ),
@@ -442,7 +450,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Optional — configure in Settings',
+                                    _t('Optional — configure in Settings',
+                                        'Tùy chọn — đặt mật khẩu trong Cài đặt'),
                                     style: TextStyle(
                                         fontSize: 11.5, color: subColor),
                                   ),

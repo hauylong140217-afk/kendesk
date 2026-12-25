@@ -63,6 +63,13 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
     super.dispose();
   }
 
+  bool _isVietnamese() {
+    final lang = bind.mainGetLocalOptionSync(key: 'lang').toLowerCase();
+    return lang.startsWith('vi');
+  }
+
+  String _t(String en, String vi) => _isVietnamese() ? vi : en;
+
   @override
   Widget build(BuildContext context) {
     final isIncomingOnly = bind.isIncomingOnly();
@@ -298,6 +305,13 @@ class _ConnectionPageState extends State<ConnectionPage>
     }
   }
 
+  bool _isVietnamese() {
+    final lang = bind.mainGetLocalOptionSync(key: 'lang').toLowerCase();
+    return lang.startsWith('vi');
+  }
+
+  String _t(String en, String vi) => _isVietnamese() ? vi : en;
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -362,7 +376,8 @@ class _ConnectionPageState extends State<ConnectionPage>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Control a Remote Computer',
+                                _t('Control a Remote Computer',
+                                    'Điều khiển máy tính khác'),
                                 style: TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
@@ -371,7 +386,8 @@ class _ConnectionPageState extends State<ConnectionPage>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Enter Partner ID to start remote session',
+                                _t('Enter Partner ID to start remote session',
+                                    'Nhập ID đối tác để bắt đầu điều khiển'),
                                 style: TextStyle(fontSize: 12, color: subColor),
                               ),
                             ],
@@ -451,9 +467,9 @@ class _ConnectionPageState extends State<ConnectionPage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Partner ID',
-              style: TextStyle(
+            Text(
+              _t('Partner ID', 'ID Đối tác'),
+              style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF0891B2),

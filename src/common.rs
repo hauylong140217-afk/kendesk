@@ -142,6 +142,19 @@ pub fn init_default_app_name() {
         hard.entry("disable-account".to_owned())
             .or_insert_with(|| "Y".to_owned());
     }
+    // Apply initial language chosen in KenDesk Setup (lang.txt next to KenDesk.exe)
+    if LocalConfig::get_option("lang").is_empty() {
+        if let Ok(exe_path) = std::env::current_exe() {
+            if let Some(dir) = exe_path.parent() {
+                if let Ok(lang) = std::fs::read_to_string(dir.join("lang.txt")) {
+                    let lang = lang.trim();
+                    if !lang.is_empty() {
+                        LocalConfig::set_option("lang".to_owned(), lang.to_owned());
+                    }
+                }
+            }
+        }
+    }
 }
 
 pub fn global_init() -> bool {
