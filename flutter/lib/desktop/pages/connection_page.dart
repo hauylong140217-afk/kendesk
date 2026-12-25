@@ -37,8 +37,8 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   final _svcIsUsingPublicServer = true.obs;
   Timer? _updateTimer;
 
-  double get em => 14.0;
-  double? get height => bind.isIncomingOnly() ? null : em * 3;
+  double get em => 12.5;
+  double? get height => null;
 
   void onUsePublicServerGuide() {
     const url = "https://rustdesk.com/pricing";
@@ -300,25 +300,94 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   @override
   Widget build(BuildContext context) {
-    final isOutgoingOnly = bind.isOutgoingOnly();
-    return Column(
-      children: [
-        Expanded(
-            child: Column(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final subColor = isDark ? Colors.white60 : const Color(0xFF64748B);
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF131C31) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark
+              ? const Color(0xFF0891B2).withOpacity(0.55)
+              : const Color(0xFFA5F3FC),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0891B2).withOpacity(isDark ? 0.16 : 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(17),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Flexible(child: _buildRemoteIDTextField(context)),
-              ],
-            ).marginOnly(top: 22),
-            SizedBox(height: 12),
-            Divider().paddingOnly(right: 12),
-            Expanded(child: PeerTabPage()),
+            Container(
+              height: 5,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF0891B2), Color(0xFF10B981)],
+                ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF0891B2), Color(0xFF10B981)],
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.connected_tv_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Control a Remote Computer',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: titleColor,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Enter Partner ID to start remote session',
+                                style: TextStyle(fontSize: 12, color: subColor),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    _buildRemoteIDTextField(context),
+                  ],
+                ),
+              ),
+            ),
           ],
-        ).paddingOnly(left: 12.0)),
-        if (!isOutgoingOnly) const Divider(height: 1),
-        if (!isOutgoingOnly) OnlineStatusWidget()
-      ],
+        ),
+      ),
     );
   }
 
@@ -377,26 +446,34 @@ class _ConnectionPageState extends State<ConnectionPage>
   Widget _buildRemoteIDTextField(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     var w = Container(
-      width: 340 + 20 * 2,
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-      decoration: BoxDecoration(
-          color: isDark ? Colors.white.withOpacity(0.04) : Colors.white,
-          borderRadius: const BorderRadius.all(Radius.circular(16)),
-          border: Border.all(
-              color: MyTheme.accent.withOpacity(isDark ? 0.35 : 0.22),
-              width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: MyTheme.accent.withOpacity(isDark ? 0.12 : 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ]),
+      padding: EdgeInsets.zero,
       child: Ink(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
-            Row(
+            const Text(
+              'Partner ID',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0891B2),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF0F172A)
+                    : const Color(0xFFF0FDFA),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF0891B2).withOpacity(0.55)
+                      : const Color(0xFF5EEAD4),
+                  width: 1.4,
+                ),
+              ),
+              child: Row(
               children: [
                 Expanded(
                     child: RawAutocomplete<Peer>(
@@ -558,25 +635,41 @@ class _ConnectionPageState extends State<ConnectionPage>
                 )),
               ],
             ),
+            ),
             Padding(
-              padding: const EdgeInsets.only(top: 13.0),
-              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                SizedBox(
-                  height: 28.0,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      onConnect();
-                    },
-                    child: Text(translate("Connect")),
+              padding: const EdgeInsets.only(top: 16.0),
+              child: Row(children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 46.0,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        onConnect();
+                      },
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                      label: Text(
+                        translate("Connect"),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0891B2),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Container(
-                  height: 28.0,
-                  width: 28.0,
+                  height: 46.0,
+                  width: 46.0,
                   decoration: BoxDecoration(
                     border: Border.all(color: Theme.of(context).dividerColor),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
                     child: StatefulBuilder(
@@ -665,6 +758,63 @@ class _ConnectionPageState extends State<ConnectionPage>
                   ),
                 ),
               ]),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => onConnect(isFileTransfer: true),
+                  icon: const Icon(Icons.folder_copy_outlined, size: 15),
+                  label: Text(translate('Transfer file'),
+                      style: const TextStyle(fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF0891B2),
+                    side: BorderSide(
+                        color: const Color(0xFF0891B2).withOpacity(0.35)),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 11, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                  ),
+                ),
+                if (!isViewCameraMenuHidden())
+                  OutlinedButton.icon(
+                    onPressed: () => onConnect(isViewCamera: true),
+                    icon: const Icon(Icons.videocam_outlined, size: 15),
+                    label: Text(translate('View camera'),
+                        style: const TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF0891B2),
+                      side: BorderSide(
+                          color: const Color(0xFF0891B2).withOpacity(0.35)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 11, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                  ),
+                if (!isTerminalMenuHidden())
+                  OutlinedButton.icon(
+                    onPressed: () => onConnect(isTerminal: true),
+                    icon: const Icon(Icons.terminal_rounded, size: 15),
+                    label: Text(translate('Terminal'),
+                        style: const TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF0891B2),
+                      side: BorderSide(
+                          color: const Color(0xFF0891B2).withOpacity(0.35)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 11, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ],
         ),
