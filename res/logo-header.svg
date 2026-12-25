@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="360" height="80">
+  <defs>
+    <linearGradient id="kd-hbg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="72" height="72" rx="18" fill="url(#kd-hbg)"/>
+  <rect x="20" y="18" width="9" height="44" rx="4.5" fill="#FFFFFF"/>
+  <path d="M35 40 L56 22 M35 40 L56 58" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="57" cy="40" r="4.5" fill="#A5F3FC"/>
+  <text x="92" y="53" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="38" font-weight="700" fill="#1D4ED8">Ken<tspan fill="#06B6D4">Desk</tspan></text>
+</svg>
