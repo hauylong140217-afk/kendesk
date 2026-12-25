@@ -131,9 +131,6 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
             ),
             // stop
             if (!isIncomingOnly) startServiceWidget(),
-            // ready && public
-            // No need to show the guide if is custom client.
-            if (!isIncomingOnly) setupServerWidget(),
           ],
         );
 
@@ -378,12 +375,23 @@ class _ConnectionPageState extends State<ConnectionPage>
   /// UI for the remote ID TextField.
   /// Search for a peer.
   Widget _buildRemoteIDTextField(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     var w = Container(
-      width: 320 + 20 * 2,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+      width: 340 + 20 * 2,
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
       decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(13)),
-          border: Border.all(color: Theme.of(context).colorScheme.background)),
+          color: isDark ? Colors.white.withOpacity(0.04) : Colors.white,
+          borderRadius: const BorderRadius.all(Radius.circular(16)),
+          border: Border.all(
+              color: MyTheme.accent.withOpacity(isDark ? 0.35 : 0.22),
+              width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: MyTheme.accent.withOpacity(isDark ? 0.12 : 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ]),
       child: Ink(
         child: Column(
           children: [
