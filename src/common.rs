@@ -136,6 +136,12 @@ pub fn init_default_app_name() {
             *name = DEFAULT_APP_NAME.to_owned();
         }
     }
+    if let Ok(mut hard) = hbb_common::config::HARD_SETTINGS.write() {
+        hard.entry("disable-installation".to_owned())
+            .or_insert_with(|| "Y".to_owned());
+        hard.entry("disable-account".to_owned())
+            .or_insert_with(|| "Y".to_owned());
+    }
 }
 
 pub fn global_init() -> bool {
