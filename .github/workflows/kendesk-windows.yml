@@ -169,10 +169,11 @@ jobs:
       - name: Build KenDesk portable/installer EXE
         shell: bash
         run: |
+          mv ./rustdesk/rustdesk.exe ./rustdesk/KenDesk.exe
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/KenDesk.exe
           popd
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/KenDesk-${{ env.VERSION }}-x86_64.exe
@@ -187,7 +188,6 @@ jobs:
         run: |
           if (Test-Path ./kendesk-msi-dist) { Remove-Item -Recurse -Force ./kendesk-msi-dist }
           Copy-Item -Recurse -Force ./rustdesk ./kendesk-msi-dist
-          Rename-Item -Path ./kendesk-msi-dist/rustdesk.exe -NewName KenDesk.exe -Force
           pushd ./res/msi
           python preprocess.py --arp -d ../../kendesk-msi-dist --app-name KenDesk --manufacturer KenDesk
           nuget restore msi.sln

@@ -305,7 +305,7 @@ impl UI {
     }
 
     pub fn is_disable_account(&self) -> bool {
-        hbb_common::config::is_disable_account()
+        true
     }
 
     pub fn is_disable_installation(&self) -> bool {
