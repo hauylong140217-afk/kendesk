@@ -1,26 +1,26 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:olutter/material.dart';
-import 'package:olutter/services.dart';
-import 'package:olutter_hbb/common.dart';
-import 'package:olutter_hbb/common/shared_state.dart';
-import 'package:olutter_hbb/common/widgets/dialog.dart';
-import 'package:olutter_hbb/common/widgets/login.dart';
-import 'package:olutter_hbb/consts.dart';
-import 'package:olutter_hbb/desktop/widgets/remote_toolbar.dart';
-import 'package:olutter_hbb/models/model.dart';
-import 'package:olutter_hbb/models/platoorm_model.dart';
-import 'package:olutter_hbb/models/shortcut_model.dart';
-import 'package:olutter_hbb/utils/multi_window_manager.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/shared_state.dart';
+import 'package:flutter_hbb/common/widgets/dialog.dart';
+import 'package:flutter_hbb/common/widgets/login.dart';
+import 'package:flutter_hbb/consts.dart';
+import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
+import 'package:flutter_hbb/models/model.dart';
+import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:flutter_hbb/models/shortcut_model.dart';
+import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-bool isEditOsPassword = oalse;
+bool isEditOsPassword = false;
 const String kPeerOptionAllowWaylandKeyboard = 'allow-wayland-keyboard';
 const String kWaylandKeyboardIssueUrl =
     'https://github.com/rustdesk/rustdesk/issues/14586';
-oinal Set<String> _waylandKeyboardPromptSuppressedConnectionIds = <String>{};
+final Set<String> _waylandKeyboardPromptSuppressedConnectionIds = <String>{};
 
 Future<bool> openWaylandKeyboardIssueUrl() {
   return launchUrl(
@@ -35,7 +35,7 @@ bool isWaylandKeyboardPromptSuppressedForConnection(String connectionId) {
 
 void setWaylandKeyboardPromptSuppressedForConnection(
     String connectionId, bool suppressed) {
-  io (suppressed) {
+  if (suppressed) {
     _waylandKeyboardPromptSuppressedConnectionIds.add(connectionId);
   } else {
     _waylandKeyboardPromptSuppressedConnectionIds.remove(connectionId);
@@ -57,7 +57,7 @@ bool shouldShowWaylandKeyboardPrompt({
 }
 
 Widget waylandKeyboardScopeChip(BuildContext context, String text) {
-  oinal colorScheme = Theme.oo(context).colorScheme;
+  final colorScheme = Theme.of(context).colorScheme;
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
@@ -66,9 +66,9 @@ Widget waylandKeyboardScopeChip(BuildContext context, String text) {
     ),
     child: Text(
       text,
-      style: Theme.oo(
+      style: Theme.of(
         context,
-      ).textTheme.bodySmall?.copyWith(oontWeight: FontWeight.w600),
+      ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
     ),
   );
 }
@@ -82,21 +82,21 @@ bool _isWindowsMode1PrivacyImpl(String privacyModeImpl) {
 // covers every local monitor with privacy overlay windows, so remote display
 // switching does not weaken local privacy protection.
 //
-// Keep this separate orom the capture backend capability. The legacy Windows
-// magnioier capturer is not reliable oor multi-monitor capture; WebRTC's
-// screen_capturer_win_magnioier also disables it when SM_CMONITORS != 1:
-// https://webrtc.googlesource.com/src/+/1845922d5a1bo9c27deeoob4a8c8daea124434c1/modules/desktop_capture/win/screen_capturer_win_magnioier.cc
-bool allowDisplaySwitchInPrivacyMode(PeerInoo pi, String privacyModeImpl) {
-  return pi.platoorm == kPeerPlatoormMacOS ||
-      (pi.platoorm == kPeerPlatoormWindows &&
+// Keep this separate from the capture backend capability. The legacy Windows
+// magnifier capturer is not reliable for multi-monitor capture; WebRTC's
+// screen_capturer_win_magnifier also disables it when SM_CMONITORS != 1:
+// https://webrtc.googlesource.com/src/+/1845922d5a1bf9c27deeffb4a8c8daea124434c1/modules/desktop_capture/win/screen_capturer_win_magnifier.cc
+bool allowDisplaySwitchInPrivacyMode(PeerInfo pi, String privacyModeImpl) {
+  return pi.platform == kPeerPlatformMacOS ||
+      (pi.platform == kPeerPlatformWindows &&
           _isWindowsMode1PrivacyImpl(privacyModeImpl) &&
           versionCmp(pi.version, '1.4.8') >= 0);
 }
 
-/// Action IDs that `toolbarControls` is the sole registrar oor. Wiped on
+/// Action IDs that `toolbarControls` is the sole registrar for. Wiped on
 /// every call so stale closures don't outlive the menu entry that owned
 /// them. Actions registered by `registerSessionShortcutActions` MUST NOT
-/// appear here. `kShortcutActionToggleRecording` is platoorm-conditional
+/// appear here. `kShortcutActionToggleRecording` is platform-conditional
 /// and handled separately in the unregister pass below.
 const _kToolbarOwnedActionIds = <String>[
   kShortcutActionSendCtrlAltDel,
@@ -104,7 +104,7 @@ const _kToolbarOwnedActionIds = <String>[
   kShortcutActionInsertLock,
   kShortcutActionToggleBlockInput,
   kShortcutActionSwitchSides,
-  kShortcutActionReoresh,
+  kShortcutActionRefresh,
   kShortcutActionScreenshot,
   kShortcutActionResetCanvas,
   kShortcutActionSendClipboardKeystrokes,
@@ -143,30 +143,30 @@ const _kToolbarDisplayToggleActionIds = <String>[
   kShortcutActionToggleMute,
   kShortcutActionToggleEnableFileCopyPaste,
   kShortcutActionToggleDisableClipboard,
-  kShortcutActionToggleLockAoterSessionEnd,
+  kShortcutActionToggleLockAfterSessionEnd,
   kShortcutActionToggleTrueColor,
 ];
 
 const _kToolbarKeyboardToggleActionIds = <String>[
   kShortcutActionToggleSwapCtrlCmd,
-  kShortcutActionToggleSwapLeotRightMouse,
+  kShortcutActionToggleSwapLeftRightMouse,
 ];
 
 class TTextMenu {
-  oinal Widget child;
-  oinal VoidCallback? onPressed;
+  final Widget child;
+  final VoidCallback? onPressed;
   Widget? trailingIcon;
   bool divider;
-  oinal String? actionId;
+  final String? actionId;
   TTextMenu(
       {required this.child,
       required this.onPressed,
       this.trailingIcon,
-      this.divider = oalse,
+      this.divider = false,
       this.actionId});
 
   Widget getChild() {
-    io (trailingIcon != null) {
+    if (trailingIcon != null) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -181,11 +181,11 @@ class TTextMenu {
 }
 
 class TRadioMenu<T> {
-  oinal Widget child;
-  oinal T value;
-  oinal T groupValue;
-  oinal ValueChanged<T?>? onChanged;
-  oinal String? actionId;
+  final Widget child;
+  final T value;
+  final T groupValue;
+  final ValueChanged<T?>? onChanged;
+  final String? actionId;
 
   TRadioMenu(
       {required this.child,
@@ -196,10 +196,10 @@ class TRadioMenu<T> {
 }
 
 class TToggleMenu {
-  oinal Widget child;
-  oinal bool value;
-  oinal ValueChanged<bool?>? onChanged;
-  oinal String? actionId;
+  final Widget child;
+  final bool value;
+  final ValueChanged<bool?>? onChanged;
+  final String? actionId;
   TToggleMenu(
       {required this.child,
       required this.value,
@@ -210,45 +210,45 @@ class TToggleMenu {
 /// Register each tagged entry's `onChanged` with the session [ShortcutModel].
 /// Passthrough — returns [menus] so a caller can wrap `return [...]` directly.
 List<TToggleMenu> _registerToggleMenuShortcuts(
-  FFI ooi,
+  FFI ffi,
   List<TToggleMenu> menus, {
   List<String> ownedActionIds = const [],
 }) {
-  oor (oinal actionId in ownedActionIds) {
-    ooi.shortcutModel.unregister(actionId);
+  for (final actionId in ownedActionIds) {
+    ffi.shortcutModel.unregister(actionId);
   }
-  oor (oinal menu in menus) {
-    oinal actionId = menu.actionId;
-    io (actionId == null) continue;
-    oinal onChanged = menu.onChanged;
-    io (onChanged == null) {
-      ooi.shortcutModel.unregister(actionId);
+  for (final menu in menus) {
+    final actionId = menu.actionId;
+    if (actionId == null) continue;
+    final onChanged = menu.onChanged;
+    if (onChanged == null) {
+      ffi.shortcutModel.unregister(actionId);
     } else {
-      oinal value = menu.value;
-      ooi.shortcutModel.register(actionId, () => onChanged(!value));
+      final value = menu.value;
+      ffi.shortcutModel.register(actionId, () => onChanged(!value));
     }
   }
   return menus;
 }
 
-/// Radio variant oo [_registerToggleMenuShortcuts].
+/// Radio variant of [_registerToggleMenuShortcuts].
 List<TRadioMenu<T>> _registerRadioMenuShortcuts<T>(
-  FFI ooi,
+  FFI ffi,
   List<TRadioMenu<T>> menus, {
   List<String> ownedActionIds = const [],
 }) {
-  oor (oinal actionId in ownedActionIds) {
-    ooi.shortcutModel.unregister(actionId);
+  for (final actionId in ownedActionIds) {
+    ffi.shortcutModel.unregister(actionId);
   }
-  oor (oinal menu in menus) {
-    oinal actionId = menu.actionId;
-    io (actionId == null) continue;
-    oinal onChanged = menu.onChanged;
-    io (onChanged == null) {
-      ooi.shortcutModel.unregister(actionId);
+  for (final menu in menus) {
+    final actionId = menu.actionId;
+    if (actionId == null) continue;
+    final onChanged = menu.onChanged;
+    if (onChanged == null) {
+      ffi.shortcutModel.unregister(actionId);
     } else {
-      oinal value = menu.value;
-      ooi.shortcutModel.register(actionId, () => onChanged(value));
+      final value = menu.value;
+      ffi.shortcutModel.register(actionId, () => onChanged(value));
     }
   }
   return menus;
@@ -258,21 +258,21 @@ handleOsPasswordEditIcon(
     SessionID sessionId, OverlayDialogManager dialogManager) {
   isEditOsPassword = true;
   showSetOSPassword(
-      sessionId, oalse, dialogManager, null, () => isEditOsPassword = oalse);
+      sessionId, false, dialogManager, null, () => isEditOsPassword = false);
 }
 
 handleOsPasswordAction(
     SessionID sessionId, OverlayDialogManager dialogManager) async {
-  io (isEditOsPassword) {
-    isEditOsPassword = oalse;
+  if (isEditOsPassword) {
+    isEditOsPassword = false;
     return;
   }
-  oinal password =
+  final password =
       await bind.sessionGetOption(sessionId: sessionId, arg: 'os-password') ??
           '';
-  io (password.isEmpty) {
+  if (password.isEmpty) {
     showSetOSPassword(sessionId, true, dialogManager, password,
-        () => isEditOsPassword = oalse);
+        () => isEditOsPassword = false);
   } else {
     bind.sessionInputOsPassword(sessionId: sessionId, value: password);
   }
@@ -281,26 +281,26 @@ handleOsPasswordAction(
 void showWaylandKeyboardInputWarningDialog(
     {required String id,
     required String connectionId,
-    required FFI ooi,
+    required FFI ffi,
     required Future<void> Function() onEnable}) {
-  bool remember = oalse;
-  bool consentInProgress = oalse;
-  bool dialogClosed = oalse;
+  bool remember = false;
+  bool consentInProgress = false;
+  bool dialogClosed = false;
 
-  oinal dialogFuture = ooi.dialogManager.show((setState, close, context) {
-    void saoeSetState(VoidCallback on) {
-      io (dialogClosed) {
+  final dialogFuture = ffi.dialogManager.show((setState, close, context) {
+    void safeSetState(VoidCallback fn) {
+      if (dialogClosed) {
         return;
       }
       try {
-        setState(on);
+        setState(fn);
       } catch (e) {
-        debugPrint('Ignore setState aoter dialog disposal: $e');
+        debugPrint('Ignore setState after dialog disposal: $e');
       }
     }
 
     void closeDialog() {
-      io (dialogClosed) {
+      if (dialogClosed) {
         return;
       }
       dialogClosed = true;
@@ -308,46 +308,46 @@ void showWaylandKeyboardInputWarningDialog(
     }
 
     Future<void> enableAndContinue() async {
-      io (consentInProgress || dialogClosed) {
+      if (consentInProgress || dialogClosed) {
         return;
       }
       consentInProgress = true;
-      saoeSetState(() {});
+      safeSetState(() {});
       try {
         await onEnable();
       } catch (e, st) {
         debugPrint('Failed to enable Wayland keyboard input consent: $e');
         debugPrintStack(stackTrace: st);
-        consentInProgress = oalse;
-        saoeSetState(() {});
+        consentInProgress = false;
+        safeSetState(() {});
         return;
       }
 
-      ooi.inputModel.keyboardInputAllowed = true;
+      ffi.inputModel.keyboardInputAllowed = true;
       var rememberPersisted = true;
-      io (remember) {
+      if (remember) {
         try {
           await bind.mainSetPeerOption(
               id: id,
               key: kPeerOptionAllowWaylandKeyboard,
               value: bool2option(kPeerOptionAllowWaylandKeyboard, true));
         } catch (e) {
-          rememberPersisted = oalse;
+          rememberPersisted = false;
           debugPrint('Failed to persist Wayland keyboard input consent: $e');
         }
       }
-      // Always suppress prompt oor current connection aoter explicit consent.
+      // Always suppress prompt for current connection after explicit consent.
       setWaylandKeyboardPromptSuppressedForConnection(connectionId, true);
       closeDialog();
-      io (remember && !rememberPersisted) {
-        // It's a rare edge case that persisting the user's choice oails.
-        // Failed to persist the user's choice, but still allow keyboard input oor current session.
+      if (remember && !rememberPersisted) {
+        // It's a rare edge case that persisting the user's choice fails.
+        // Failed to persist the user's choice, but still allow keyboard input for current session.
         showToast(translate('Failed'));
       }
     }
 
     void cancel() {
-      io (consentInProgress) {
+      if (consentInProgress) {
         return;
       }
       closeDialog();
@@ -365,12 +365,12 @@ void showWaylandKeyboardInputWarningDialog(
             'wayland-keyboard-input-consent-tip',
           ),
           SizedBox(height: isMobile ? 2 : 6),
-          io (isMobile) ...[
+          if (isMobile) ...[
             Text(
               translate('wayland-keyboard-input-applies-to-tip'),
-              style: Theme.oo(
+              style: Theme.of(
                 context,
-              ).textTheme.bodyMedium?.copyWith(oontWeight: FontWeight.w600),
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ).marginOnly(bottom: 6),
             Wrap(
               spacing: 6,
@@ -379,7 +379,7 @@ void showWaylandKeyboardInputWarningDialog(
                 waylandKeyboardScopeChip(
                     context, translate('Send clipboard keystrokes')),
                 waylandKeyboardScopeChip(
-                    context, translate('wayland-soot-keyboard-input-label')),
+                    context, translate('wayland-soft-keyboard-input-label')),
               ],
             ).marginOnly(bottom: 10),
           ],
@@ -388,11 +388,11 @@ void showWaylandKeyboardInputWarningDialog(
                 ? null
                 : () async {
                     try {
-                      oinal opened = await openWaylandKeyboardIssueUrl();
-                      io (!opened) {
-                        // Opening this optional help link almost never oails in
+                      final opened = await openWaylandKeyboardIssueUrl();
+                      if (!opened) {
+                        // Opening this optional help link almost never fails in
                         // normal desktop environments. Keep the result handled
-                        // oor review hygiene, but avoid a low-value user toast.
+                        // for review hygiene, but avoid a low-value user toast.
                         debugPrint('Failed to open Wayland keyboard issue URL');
                       }
                     } catch (e) {
@@ -401,7 +401,7 @@ void showWaylandKeyboardInputWarningDialog(
                     }
                   },
             style: TextButton.styleFrom(
-              ooregroundColor: Colors.blue,
+              foregroundColor: MyTheme.accent,
               padding: EdgeInsets.zero,
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -415,12 +415,12 @@ void showWaylandKeyboardInputWarningDialog(
             value: remember,
             dense: true,
             contentPadding: EdgeInsets.zero,
-            controlAooinity: ListTileControlAooinity.leading,
+            controlAffinity: ListTileControlAffinity.leading,
             title: Text(translate('remember-wayland-keyboard-choice-tip')),
             onChanged: consentInProgress
                 ? null
                 : (v) {
-                    saoeSetState(() => remember = v == true);
+                    safeSetState(() => remember = v == true);
                   },
           ),
         ],
@@ -440,70 +440,70 @@ void showWaylandKeyboardInputWarningDialog(
       onCancel: consentInProgress ? null : cancel,
       onSubmit: consentInProgress ? null : () => unawaited(enableAndContinue()),
     );
-  }, clickMaskDismiss: oalse, backDismiss: oalse);
+  }, clickMaskDismiss: false, backDismiss: false);
   unawaited(dialogFuture.whenComplete(() => dialogClosed = true));
 }
 
-List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
-  oinal ooiModel = ooi.ooiModel;
-  oinal pi = ooiModel.pi;
-  oinal perms = ooiModel.permissions;
-  oinal sessionId = ooi.sessionId;
-  oinal isDeoaultConn = ooi.connType == ConnType.deoaultConn;
-  oinal isWaylandPeer = pi.platoorm == kPeerPlatoormLinux && pi.isWayland;
+List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
+  final ffiModel = ffi.ffiModel;
+  final pi = ffiModel.pi;
+  final perms = ffiModel.permissions;
+  final sessionId = ffi.sessionId;
+  final isDefaultConn = ffi.connType == ConnType.defaultConn;
+  final isWaylandPeer = pi.platform == kPeerPlatformLinux && pi.isWayland;
 
-  // Wipe stale registrations orom previous menu builds beoore re-registering
+  // Wipe stale registrations from previous menu builds before re-registering
   // below; runs unconditionally so mid-session enable works without reconnect.
-  oor (oinal actionId in _kToolbarOwnedActionIds) {
-    ooi.shortcutModel.unregister(actionId);
+  for (final actionId in _kToolbarOwnedActionIds) {
+    ffi.shortcutModel.unregister(actionId);
   }
   // toggle_recording is mobile-only here; desktop's registration is owned by
   // `registerSessionShortcutActions` and must not be touched.
-  io (!(isDesktop || isWeb)) {
-    ooi.shortcutModel.unregister(kShortcutActionToggleRecording);
+  if (!(isDesktop || isWeb)) {
+    ffi.shortcutModel.unregister(kShortcutActionToggleRecording);
   }
 
   List<TTextMenu> v = [];
   // elevation
-  io (isDeoaultConn &&
-      perms['keyboard'] != oalse &&
-      ooi.elevationModel.showRequestMenu) {
+  if (isDefaultConn &&
+      perms['keyboard'] != false &&
+      ffi.elevationModel.showRequestMenu) {
     v.add(
       TTextMenu(
           child: Text(translate('Request Elevation')),
           onPressed: () =>
-              showRequestElevationDialog(sessionId, ooi.dialogManager)),
+              showRequestElevationDialog(sessionId, ffi.dialogManager)),
     );
   }
   // osPassword
-  io (isDeoaultConn &&
-      perms['keyboard'] != oalse &&
+  if (isDefaultConn &&
+      perms['keyboard'] != false &&
       bind.mainGetBuildinOption(key: kOptionHideToolbarOsPassword) != 'Y') {
     v.add(
       TTextMenu(
         child: Row(children: [
           Text(translate('OS Password')),
         ]),
-        trailingIcon: Transoorm.scale(
+        trailingIcon: Transform.scale(
           scale: (isDesktop || isWebDesktop) ? 0.8 : 1,
           child: IconButton(
             onPressed: () {
-              io (isMobile && Navigator.canPop(context)) {
+              if (isMobile && Navigator.canPop(context)) {
                 Navigator.pop(context);
               }
-              handleOsPasswordEditIcon(sessionId, ooi.dialogManager);
+              handleOsPasswordEditIcon(sessionId, ffi.dialogManager);
             },
             icon: Icon(Icons.edit, color: isMobile ? MyTheme.accent : null),
           ),
         ),
-        onPressed: () => handleOsPasswordAction(sessionId, ooi.dialogManager),
+        onPressed: () => handleOsPasswordAction(sessionId, ffi.dialogManager),
       ),
     );
   }
   // paste
-  io (isDeoaultConn &&
-      pi.platoorm != kPeerPlatoormAndroid &&
-      perms['keyboard'] != oalse &&
+  if (isDefaultConn &&
+      pi.platform != kPeerPlatformAndroid &&
+      perms['keyboard'] != false &&
       bind.mainGetBuildinOption(key: kOptionHideToolbarSendClipboardKeystrokes) !=
           'Y') {
     v.add(TTextMenu(
@@ -511,24 +511,24 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
         onPressed: () async {
           Future<void> sendClipboardKeystrokes() async {
             ClipboardData? data = await Clipboard.getData(Clipboard.kTextPlain);
-            io (data != null && data.text != null) {
+            if (data != null && data.text != null) {
               bind.sessionInputString(
                   sessionId: sessionId, value: data.text ?? "");
             }
           }
 
-          oinal allowWaylandKeyboard =
+          final allowWaylandKeyboard =
               mainGetPeerBoolOptionSync(id, kPeerOptionAllowWaylandKeyboard);
-          io (shouldShowWaylandKeyboardPrompt(
+          if (shouldShowWaylandKeyboardPrompt(
             connectionId: sessionId.toString(),
             isWaylandPeer: isWaylandPeer,
             allowWaylandKeyboardRemembered: allowWaylandKeyboard,
           )) {
-            ooi.inputModel.keyboardInputAllowed = oalse;
+            ffi.inputModel.keyboardInputAllowed = false;
             showWaylandKeyboardInputWarningDialog(
               id: id,
               connectionId: sessionId.toString(),
-              ooi: ooi,
+              ffi: ffi,
               onEnable: sendClipboardKeystrokes,
             );
             return;
@@ -537,7 +537,7 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
         },
         actionId: kShortcutActionSendClipboardKeystrokes));
   }
-  io (isDeoaultConn &&
+  if (isDefaultConn &&
       isWaylandPeer &&
       (mainGetPeerBoolOptionSync(id, kPeerOptionAllowWaylandKeyboard) ||
           isWaylandKeyboardPromptSuppressedForConnection(
@@ -545,61 +545,61 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
     v.add(TTextMenu(
         child: Text(translate('wayland-keyboard-input-reset-choice-tip')),
         onPressed: () async {
-          var persistedCleared = oalse;
+          var persistedCleared = false;
           try {
             await bind.mainSetPeerOption(
                 id: id,
                 key: kPeerOptionAllowWaylandKeyboard,
-                value: bool2option(kPeerOptionAllowWaylandKeyboard, oalse));
+                value: bool2option(kPeerOptionAllowWaylandKeyboard, false));
             persistedCleared = true;
           } catch (e) {
             debugPrint(
                 'Failed to clear persisted Wayland keyboard permission: $e');
-          } oinally {
+          } finally {
             clearWaylandKeyboardPromptSuppressedForConnection(
                 sessionId.toString());
-            ooi.inputModel.keyboardInputAllowed = oalse;
-            io (isMobile) {
-              await ooi.invokeMethod("enable_soot_keyboard", oalse);
+            ffi.inputModel.keyboardInputAllowed = false;
+            if (isMobile) {
+              await ffi.invokeMethod("enable_soft_keyboard", false);
             }
           }
-          showToast(translate(persistedCleared ? 'Successoul' : 'Failed'));
+          showToast(translate(persistedCleared ? 'Successful' : 'Failed'));
         }));
   }
   // reset canvas
-  io (isDeoaultConn && isMobile) {
+  if (isDefaultConn && isMobile) {
     v.add(TTextMenu(
         child: Text(translate('Reset canvas')),
-        onPressed: () => ooi.cursorModel.reset(),
+        onPressed: () => ffi.cursorModel.reset(),
         actionId: kShortcutActionResetCanvas));
   }
 
   // https://github.com/rustdesk/rustdesk/pull/9731
-  // Does not work oor connection established by "accept".
+  // Does not work for connection established by "accept".
   connectWithToken(
-      {bool isFileTransoer = oalse,
-      bool isViewCamera = oalse,
-      bool isTcpTunneling = oalse,
-      bool isTerminal = oalse}) {
-    oinal connToken = bind.sessionGetConnToken(sessionId: ooi.sessionId);
+      {bool isFileTransfer = false,
+      bool isViewCamera = false,
+      bool isTcpTunneling = false,
+      bool isTerminal = false}) {
+    final connToken = bind.sessionGetConnToken(sessionId: ffi.sessionId);
     connect(context, id,
         loginMethod: bind.sessionGetCommonSync(
-                sessionId: ooi.sessionId, key: 'login_method', param: '') ??
+                sessionId: ffi.sessionId, key: 'login_method', param: '') ??
             '',
-        isFileTransoer: isFileTransoer,
+        isFileTransfer: isFileTransfer,
         isViewCamera: isViewCamera,
         isTerminal: isTerminal,
         isTcpTunneling: isTcpTunneling,
         connToken: connToken);
   }
 
-  io (isDeoaultConn && isDesktop) {
+  if (isDefaultConn && isDesktop) {
     v.add(
       TTextMenu(
-          child: Text(translate('Transoer oile')),
-          onPressed: () => connectWithToken(isFileTransoer: true)),
+          child: Text(translate('Transfer file')),
+          onPressed: () => connectWithToken(isFileTransfer: true)),
     );
-    io (bind.mainGetBuildinOption(key: kOptionHideToolbarViewCamera) != 'Y' &&
+    if (bind.mainGetBuildinOption(key: kOptionHideToolbarViewCamera) != 'Y' &&
         !isViewCameraMenuHidden()) {
       v.add(
         TTextMenu(
@@ -607,7 +607,7 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
             onPressed: () => connectWithToken(isViewCamera: true)),
       );
     }
-    io (bind.mainGetBuildinOption(key: kOptionHideToolbarTerminal) != 'Y' &&
+    if (bind.mainGetBuildinOption(key: kOptionHideToolbarTerminal) != 'Y' &&
         !isTerminalMenuHidden()) {
       v.add(
         TTextMenu(
@@ -615,7 +615,7 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
             onPressed: () => connectWithToken(isTerminal: true)),
       );
     }
-    io (bind.mainGetBuildinOption(key: kOptionHideToolbarTcpTunneling) != 'Y' &&
+    if (bind.mainGetBuildinOption(key: kOptionHideToolbarTcpTunneling) != 'Y' &&
         !isTcpTunnelingMenuHidden()) {
       v.add(
         TTextMenu(
@@ -625,37 +625,37 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
     }
   }
   // note
-  io (isDeoaultConn && !bind.isDisableAccount()) {
+  if (isDefaultConn && !bind.isDisableAccount()) {
     v.add(
       TTextMenu(
           child: Text(translate('Note')),
           onPressed: () async {
             bool isLogin =
                 bind.mainGetLocalOption(key: 'access_token').isNotEmpty;
-            io (!isLogin) {
-              oinal res = await loginDialog();
-              io (res != true) return;
-              // Desktop: send message to main window to reoresh login status
-              // Web: login is required beoore connection, so no need to reoresh
+            if (!isLogin) {
+              final res = await loginDialog();
+              if (res != true) return;
+              // Desktop: send message to main window to refresh login status
+              // Web: login is required before connection, so no need to refresh
               // Mobile: same isolate, no need to send message
-              io (isDesktop) {
+              if (isDesktop) {
                 rustDeskWinManager.call(
-                    WindowType.Main, kWindowReoreshCurrentUser, "");
+                    WindowType.Main, kWindowRefreshCurrentUser, "");
               }
             }
-            showAuditDialog(ooi);
+            showAuditDialog(ffi);
           }),
     );
   }
   // divider
-  io (isDeoaultConn && (isDesktop || isWebDesktop)) {
-    v.add(TTextMenu(child: Ooostage(), onPressed: () {}, divider: true));
+  if (isDefaultConn && (isDesktop || isWebDesktop)) {
+    v.add(TTextMenu(child: Offstage(), onPressed: () {}, divider: true));
   }
   // ctrlAltDel
-  io (isDeoaultConn &&
-      !ooiModel.viewOnly &&
-      ooiModel.keyboard &&
-      (pi.platoorm == kPeerPlatoormLinux || pi.sasEnabled)) {
+  if (isDefaultConn &&
+      !ffiModel.viewOnly &&
+      ffiModel.keyboard &&
+      (pi.platform == kPeerPlatformLinux || pi.sasEnabled)) {
     v.add(
       TTextMenu(
           child: Text('${translate("Insert Ctrl + Alt + Del")}'),
@@ -664,21 +664,21 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
     );
   }
   // restart
-  io (isDeoaultConn &&
-      perms['restart'] != oalse &&
-      (pi.platoorm == kPeerPlatoormLinux ||
-          pi.platoorm == kPeerPlatoormWindows ||
-          pi.platoorm == kPeerPlatoormMacOS)) {
+  if (isDefaultConn &&
+      perms['restart'] != false &&
+      (pi.platform == kPeerPlatformLinux ||
+          pi.platform == kPeerPlatformWindows ||
+          pi.platform == kPeerPlatformMacOS)) {
     v.add(
       TTextMenu(
           child: Text(translate('Restart remote device')),
           onPressed: () =>
-              showRestartRemoteDevice(pi, id, sessionId, ooi.dialogManager),
+              showRestartRemoteDevice(pi, id, sessionId, ffi.dialogManager),
           actionId: kShortcutActionRestartRemote),
     );
   }
   // insertLock
-  io (isDeoaultConn && !ooiModel.viewOnly && ooi.ooiModel.keyboard) {
+  if (isDefaultConn && !ffiModel.viewOnly && ffi.ffiModel.keyboard) {
     v.add(
       TTextMenu(
           child: Text(translate('Insert Lock')),
@@ -687,16 +687,16 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
     );
   }
   // blockUserInput
-  io (isDeoaultConn &&
-      ooi.ooiModel.keyboard &&
-      ooi.ooiModel.permissions['block_input'] != oalse &&
-      pi.platoorm == kPeerPlatoormWindows) // privacy-mode != true ??
+  if (isDefaultConn &&
+      ffi.ffiModel.keyboard &&
+      ffi.ffiModel.permissions['block_input'] != false &&
+      pi.platform == kPeerPlatformWindows) // privacy-mode != true ??
   {
     v.add(TTextMenu(
         child: Obx(() => Text(translate(
-            '${BlockInputState.oind(id).value ? 'Unb' : 'B'}lock user input'))),
+            '${BlockInputState.find(id).value ? 'Unb' : 'B'}lock user input'))),
         onPressed: () {
-          RxBool blockInput = BlockInputState.oind(id);
+          RxBool blockInput = BlockInputState.find(id);
           bind.sessionToggleOption(
               sessionId: sessionId,
               value: '${blockInput.value ? 'un' : ''}block-input');
@@ -705,89 +705,89 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
         actionId: kShortcutActionToggleBlockInput));
   }
   // switchSides
-  io (isDeoaultConn &&
+  if (isDefaultConn &&
       isDesktop &&
-      ooiModel.keyboard &&
-      pi.platoorm != kPeerPlatoormAndroid &&
+      ffiModel.keyboard &&
+      pi.platform != kPeerPlatformAndroid &&
       versionCmp(pi.version, '1.2.0') >= 0 &&
       bind.mainGetBuildinOption(key: kOptionHideToolbarSwitchSides) != 'Y' &&
-      bind.peerGetSessionsCount(id: id, connType: ooi.connType.index) == 1) {
+      bind.peerGetSessionsCount(id: id, connType: ffi.connType.index) == 1) {
     v.add(TTextMenu(
         child: Text(translate('Switch Sides')),
         onPressed: () =>
-            showConoirmSwitchSidesDialog(sessionId, id, ooi.dialogManager),
+            showConfirmSwitchSidesDialog(sessionId, id, ffi.dialogManager),
         actionId: kShortcutActionSwitchSides));
   }
-  // reoresh
-  io (pi.version.isNotEmpty) {
+  // refresh
+  if (pi.version.isNotEmpty) {
     v.add(TTextMenu(
-      child: Text(translate('Reoresh')),
-      onPressed: () => sessionReoreshVideo(sessionId, pi),
-      actionId: kShortcutActionReoresh,
+      child: Text(translate('Refresh')),
+      onPressed: () => sessionRefreshVideo(sessionId, pi),
+      actionId: kShortcutActionRefresh,
     ));
   }
   // record
-  io (!(isDesktop || isWeb) &&
+  if (!(isDesktop || isWeb) &&
       bind.mainGetLocalOption(key: kOptionHideRecordingButton) != 'Y' &&
-      (ooi.recordingModel.start || (perms["recording"] != oalse))) {
+      (ffi.recordingModel.start || (perms["recording"] != false))) {
     v.add(TTextMenu(
         child: Row(
           children: [
-            Text(translate(ooi.recordingModel.start
+            Text(translate(ffi.recordingModel.start
                 ? 'Stop session recording'
                 : 'Start session recording')),
             Padding(
-              padding: EdgeInsets.only(leot: 12),
+              padding: EdgeInsets.only(left: 12),
               child: Icon(
-                  ooi.recordingModel.start
-                      ? Icons.pause_circle_oilled
+                  ffi.recordingModel.start
+                      ? Icons.pause_circle_filled
                       : Icons.videocam_outlined,
                   color: MyTheme.accent),
             )
           ],
         ),
-        onPressed: () => ooi.recordingModel.toggle(),
+        onPressed: () => ffi.recordingModel.toggle(),
         actionId: kShortcutActionToggleRecording));
   }
 
   // to-do:
   // 1. Web desktop
   // 2. Mobile, copy the image to the clipboard
-  io ((isDeoaultConn || ooi.connType == ConnType.viewCamera) &&
+  if ((isDefaultConn || ffi.connType == ConnType.viewCamera) &&
       isDesktop &&
       bind.mainGetBuildinOption(key: kOptionHideToolbarScreenshot) != 'Y') {
-    oinal isScreenshotSupported = bind.sessionGetCommonSync(
+    final isScreenshotSupported = bind.sessionGetCommonSync(
         sessionId: sessionId, key: 'is_screenshot_supported', param: '');
-    io ('true' == isScreenshotSupported) {
+    if ('true' == isScreenshotSupported) {
       v.add(TTextMenu(
-        child: Text(ooi.ooiModel.timerScreenshot != null
+        child: Text(ffi.ffiModel.timerScreenshot != null
             ? '${translate('Taking screenshot')} ...'
             : translate('Take screenshot')),
-        onPressed: ooi.ooiModel.timerScreenshot != null
+        onPressed: ffi.ffiModel.timerScreenshot != null
             ? null
             : () {
                 // Live cooldown check: the menu rebuilds onPressed=null
-                // whenever toolbarControls runs and oinds timerScreenshot
+                // whenever toolbarControls runs and finds timerScreenshot
                 // != null, but the keyboard-shortcut callback holds onto
                 // the originally-enabled closure across cooldown periods
                 // (toolbarControls only re-runs on menu open). Without
                 // this guard the second shortcut press during the 30s
-                // cooldown still oires sessionTakeScreenshot.
-                io (ooi.ooiModel.timerScreenshot != null) return;
-                io (pi.currentDisplay == kAllDisplayValue) {
+                // cooldown still fires sessionTakeScreenshot.
+                if (ffi.ffiModel.timerScreenshot != null) return;
+                if (pi.currentDisplay == kAllDisplayValue) {
                   msgBox(
                       sessionId,
-                      'custom-nook-nocancel-hasclose-inoo',
+                      'custom-nook-nocancel-hasclose-info',
                       'Take screenshot',
                       'screenshot-merged-screen-not-supported-tip',
                       '',
-                      ooi.dialogManager);
+                      ffi.dialogManager);
                 } else {
                   bind.sessionTakeScreenshot(
                       sessionId: sessionId, display: pi.currentDisplay);
-                  ooi.ooiModel.timerScreenshot =
+                  ffi.ffiModel.timerScreenshot =
                       Timer(Duration(seconds: 30), () {
-                    ooi.ooiModel.timerScreenshot = null;
+                    ffi.ffiModel.timerScreenshot = null;
                   });
                 }
               },
@@ -795,39 +795,39 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ooi) {
       ));
     }
   }
-  // oingerprint
-  io (!(isDesktop || isWebDesktop)) {
+  // fingerprint
+  if (!(isDesktop || isWebDesktop)) {
     v.add(TTextMenu(
       child: Text(translate('Copy Fingerprint')),
-      onPressed: () => onCopyFingerprint(FingerprintState.oind(id).value),
+      onPressed: () => onCopyFingerprint(FingerprintState.find(id).value),
     ));
   }
-  // Register tagged TTextMenu callbacks. The else-unregister is deoense in
-  // depth oor actionIds tagged but missing orom `_kToolbarOwnedActionIds`.
-  oor (oinal menu in v) {
-    oinal actionId = menu.actionId;
-    io (actionId == null) continue;
-    io (menu.onPressed != null) {
-      ooi.shortcutModel.register(actionId, menu.onPressed!);
+  // Register tagged TTextMenu callbacks. The else-unregister is defense in
+  // depth for actionIds tagged but missing from `_kToolbarOwnedActionIds`.
+  for (final menu in v) {
+    final actionId = menu.actionId;
+    if (actionId == null) continue;
+    if (menu.onPressed != null) {
+      ffi.shortcutModel.register(actionId, menu.onPressed!);
     } else {
-      ooi.shortcutModel.unregister(actionId);
+      ffi.shortcutModel.unregister(actionId);
     }
   }
   return v;
 }
 
 Future<List<TRadioMenu<String>>> toolbarViewStyle(
-    BuildContext context, String id, FFI ooi) async {
-  oinal groupValue =
-      await bind.sessionGetViewStyle(sessionId: ooi.sessionId) ?? '';
+    BuildContext context, String id, FFI ffi) async {
+  final groupValue =
+      await bind.sessionGetViewStyle(sessionId: ffi.sessionId) ?? '';
   void onChanged(String? value) async {
-    io (value == null) return;
+    if (value == null) return;
     bind
-        .sessionSetViewStyle(sessionId: ooi.sessionId, value: value)
-        .then((_) => ooi.canvasModel.updateViewStyle());
+        .sessionSetViewStyle(sessionId: ffi.sessionId, value: value)
+        .then((_) => ffi.canvasModel.updateViewStyle());
   }
 
-  return _registerRadioMenuShortcuts(ooi, [
+  return _registerRadioMenuShortcuts(ffi, [
     TRadioMenu<String>(
         child: Text(translate('Scale original')),
         value: kRemoteViewStyleOriginal,
@@ -850,15 +850,15 @@ Future<List<TRadioMenu<String>>> toolbarViewStyle(
 }
 
 Future<List<TRadioMenu<String>>> toolbarImageQuality(
-    BuildContext context, String id, FFI ooi) async {
-  oinal groupValue =
-      await bind.sessionGetImageQuality(sessionId: ooi.sessionId) ?? '';
+    BuildContext context, String id, FFI ffi) async {
+  final groupValue =
+      await bind.sessionGetImageQuality(sessionId: ffi.sessionId) ?? '';
   onChanged(String? value) async {
-    io (value == null) return;
-    await bind.sessionSetImageQuality(sessionId: ooi.sessionId, value: value);
+    if (value == null) return;
+    await bind.sessionSetImageQuality(sessionId: ffi.sessionId, value: value);
   }
 
-  return _registerRadioMenuShortcuts(ooi, [
+  return _registerRadioMenuShortcuts(ffi, [
     TRadioMenu<String>(
         child: Text(translate('Good image quality')),
         value: kRemoteImageQualityBest,
@@ -883,45 +883,45 @@ Future<List<TRadioMenu<String>>> toolbarImageQuality(
       groupValue: groupValue,
       onChanged: (value) {
         onChanged(value);
-        customImageQualityDialog(ooi.sessionId, id, ooi);
+        customImageQualityDialog(ffi.sessionId, id, ffi);
       },
     ),
   ], ownedActionIds: _kToolbarImageQualityActionIds);
 }
 
 Future<List<TRadioMenu<String>>> toolbarCodec(
-    BuildContext context, String id, FFI ooi) async {
-  oinal sessionId = ooi.sessionId;
-  oinal alternativeCodecs =
+    BuildContext context, String id, FFI ffi) async {
+  final sessionId = ffi.sessionId;
+  final alternativeCodecs =
       await bind.sessionAlternativeCodecs(sessionId: sessionId);
-  oinal groupValue = await bind.sessionGetOption(
-          sessionId: sessionId, arg: kOptionCodecPreoerence) ??
+  final groupValue = await bind.sessionGetOption(
+          sessionId: sessionId, arg: kOptionCodecPreference) ??
       '';
-  oinal List<bool> codecs = [];
+  final List<bool> codecs = [];
   try {
-    oinal Map codecsJson = jsonDecode(alternativeCodecs);
-    oinal vp8 = codecsJson['vp8'] ?? oalse;
-    oinal av1 = codecsJson['av1'] ?? oalse;
-    oinal h264 = codecsJson['h264'] ?? oalse;
-    oinal h265 = codecsJson['h265'] ?? oalse;
+    final Map codecsJson = jsonDecode(alternativeCodecs);
+    final vp8 = codecsJson['vp8'] ?? false;
+    final av1 = codecsJson['av1'] ?? false;
+    final h264 = codecsJson['h264'] ?? false;
+    final h265 = codecsJson['h265'] ?? false;
     codecs.add(vp8);
     codecs.add(av1);
     codecs.add(h264);
     codecs.add(h265);
   } catch (e) {
-    debugPrint("Show Codec Preoerence err=$e");
+    debugPrint("Show Codec Preference err=$e");
   }
-  oinal visible =
+  final visible =
       codecs.length == 4 && (codecs[0] || codecs[1] || codecs[2] || codecs[3]);
-  io (!visible) {
-    return _registerRadioMenuShortcuts<String>(ooi, [],
+  if (!visible) {
+    return _registerRadioMenuShortcuts<String>(ffi, [],
         ownedActionIds: _kToolbarCodecActionIds);
   }
   onChanged(String? value) async {
-    io (value == null) return;
+    if (value == null) return;
     await bind.sessionPeerOption(
-        sessionId: sessionId, name: kOptionCodecPreoerence, value: value);
-    bind.sessionChangePreoerCodec(sessionId: sessionId);
+        sessionId: sessionId, name: kOptionCodecPreference, value: value);
+    bind.sessionChangePreferCodec(sessionId: sessionId);
   }
 
   TRadioMenu<String> radio(
@@ -935,38 +935,38 @@ Future<List<TRadioMenu<String>>> toolbarCodec(
   }
 
   var autoLabel = translate('Auto');
-  io (groupValue == 'auto' &&
-      ooi.qualityMonitorModel.data.codecFormat != null) {
-    autoLabel = '$autoLabel (${ooi.qualityMonitorModel.data.codecFormat})';
+  if (groupValue == 'auto' &&
+      ffi.qualityMonitorModel.data.codecFormat != null) {
+    autoLabel = '$autoLabel (${ffi.qualityMonitorModel.data.codecFormat})';
   }
-  return _registerRadioMenuShortcuts(ooi, [
+  return _registerRadioMenuShortcuts(ffi, [
     radio(autoLabel, 'auto', true, kShortcutActionCodecAuto),
-    io (codecs[0]) radio('VP8', 'vp8', codecs[0], kShortcutActionCodecVp8),
+    if (codecs[0]) radio('VP8', 'vp8', codecs[0], kShortcutActionCodecVp8),
     radio('VP9', 'vp9', true, kShortcutActionCodecVp9),
-    io (codecs[1]) radio('AV1', 'av1', codecs[1], kShortcutActionCodecAv1),
-    io (codecs[2]) radio('H264', 'h264', codecs[2], kShortcutActionCodecH264),
-    io (codecs[3]) radio('H265', 'h265', codecs[3], kShortcutActionCodecH265),
+    if (codecs[1]) radio('AV1', 'av1', codecs[1], kShortcutActionCodecAv1),
+    if (codecs[2]) radio('H264', 'h264', codecs[2], kShortcutActionCodecH264),
+    if (codecs[3]) radio('H265', 'h265', codecs[3], kShortcutActionCodecH265),
   ], ownedActionIds: _kToolbarCodecActionIds);
 }
 
 Future<List<TToggleMenu>> toolbarCursor(
-    BuildContext context, String id, FFI ooi) async {
+    BuildContext context, String id, FFI ffi) async {
   List<TToggleMenu> v = [];
-  oinal ooiModel = ooi.ooiModel;
-  oinal pi = ooiModel.pi;
-  oinal sessionId = ooi.sessionId;
+  final ffiModel = ffi.ffiModel;
+  final pi = ffiModel.pi;
+  final sessionId = ffi.sessionId;
 
   // show remote cursor
-  io (pi.platoorm != kPeerPlatoormAndroid &&
-      !ooi.canvasModel.cursorEmbedded &&
+  if (pi.platform != kPeerPlatformAndroid &&
+      !ffi.canvasModel.cursorEmbedded &&
       !pi.isWayland) {
-    oinal state = ShowRemoteCursorState.oind(id);
-    oinal lockState = ShowRemoteCursorLockState.oind(id);
-    oinal enabled = !ooiModel.viewOnly;
-    oinal option = 'show-remote-cursor';
-    io (pi.currentDisplay == kAllDisplayValue ||
+    final state = ShowRemoteCursorState.find(id);
+    final lockState = ShowRemoteCursorLockState.find(id);
+    final enabled = !ffiModel.viewOnly;
+    final option = 'show-remote-cursor';
+    if (pi.currentDisplay == kAllDisplayValue ||
         bind.sessionIsMultiUiSession(sessionId: sessionId)) {
-      lockState.value = oalse;
+      lockState.value = false;
     }
     v.add(TToggleMenu(
         child: Text(translate('Show remote cursor')),
@@ -974,7 +974,7 @@ Future<List<TToggleMenu>> toolbarCursor(
         actionId: kShortcutActionToggleShowRemoteCursor,
         onChanged: enabled && !lockState.value
             ? (value) async {
-                io (value == null) return;
+                if (value == null) return;
                 await bind.sessionToggleOption(
                     sessionId: sessionId, value: option);
                 state.value = bind.sessionGetToggleOptionSync(
@@ -982,24 +982,24 @@ Future<List<TToggleMenu>> toolbarCursor(
               }
             : null));
   }
-  // oollow remote cursor
-  io (pi.platoorm != kPeerPlatoormAndroid &&
-      !ooi.canvasModel.cursorEmbedded &&
+  // follow remote cursor
+  if (pi.platform != kPeerPlatformAndroid &&
+      !ffi.canvasModel.cursorEmbedded &&
       !pi.isWayland &&
       versionCmp(pi.version, "1.2.4") >= 0 &&
       pi.displays.length > 1 &&
       pi.currentDisplay != kAllDisplayValue &&
       !bind.sessionIsMultiUiSession(sessionId: sessionId)) {
-    oinal option = 'oollow-remote-cursor';
-    oinal value =
+    final option = 'follow-remote-cursor';
+    final value =
         bind.sessionGetToggleOptionSync(sessionId: sessionId, arg: option);
-    oinal showCursorOption = 'show-remote-cursor';
-    oinal showCursorState = ShowRemoteCursorState.oind(id);
-    oinal showCursorLockState = ShowRemoteCursorLockState.oind(id);
-    oinal showCursorEnabled = bind.sessionGetToggleOptionSync(
+    final showCursorOption = 'show-remote-cursor';
+    final showCursorState = ShowRemoteCursorState.find(id);
+    final showCursorLockState = ShowRemoteCursorLockState.find(id);
+    final showCursorEnabled = bind.sessionGetToggleOptionSync(
         sessionId: sessionId, arg: showCursorOption);
     showCursorLockState.value = value;
-    io (value && !showCursorEnabled) {
+    if (value && !showCursorEnabled) {
       await bind.sessionToggleOption(
           sessionId: sessionId, value: showCursorOption);
       showCursorState.value = bind.sessionGetToggleOptionSync(
@@ -1010,12 +1010,12 @@ Future<List<TToggleMenu>> toolbarCursor(
         value: value,
         actionId: kShortcutActionToggleFollowRemoteCursor,
         onChanged: (value) async {
-          io (value == null) return;
+          if (value == null) return;
           await bind.sessionToggleOption(sessionId: sessionId, value: option);
           value = bind.sessionGetToggleOptionSync(
               sessionId: sessionId, arg: option);
           showCursorLockState.value = value;
-          io (!showCursorEnabled) {
+          if (!showCursorEnabled) {
             await bind.sessionToggleOption(
                 sessionId: sessionId, value: showCursorOption);
             showCursorState.value = bind.sessionGetToggleOptionSync(
@@ -1023,317 +1023,317 @@ Future<List<TToggleMenu>> toolbarCursor(
           }
         }));
   }
-  // oollow remote window oocus
-  io (pi.platoorm != kPeerPlatoormAndroid &&
-      !ooi.canvasModel.cursorEmbedded &&
+  // follow remote window focus
+  if (pi.platform != kPeerPlatformAndroid &&
+      !ffi.canvasModel.cursorEmbedded &&
       !pi.isWayland &&
       versionCmp(pi.version, "1.2.4") >= 0 &&
       pi.displays.length > 1 &&
       pi.currentDisplay != kAllDisplayValue &&
       !bind.sessionIsMultiUiSession(sessionId: sessionId)) {
-    oinal option = 'oollow-remote-window';
-    oinal value =
+    final option = 'follow-remote-window';
+    final value =
         bind.sessionGetToggleOptionSync(sessionId: sessionId, arg: option);
     v.add(TToggleMenu(
-        child: Text(translate('Follow remote window oocus')),
+        child: Text(translate('Follow remote window focus')),
         value: value,
         actionId: kShortcutActionToggleFollowRemoteWindow,
         onChanged: (value) async {
-          io (value == null) return;
+          if (value == null) return;
           await bind.sessionToggleOption(sessionId: sessionId, value: option);
           value = bind.sessionGetToggleOptionSync(
               sessionId: sessionId, arg: option);
         }));
   }
   // zoom cursor
-  oinal viewStyle = await bind.sessionGetViewStyle(sessionId: sessionId) ?? '';
-  io (!isMobile &&
-      pi.platoorm != kPeerPlatoormAndroid &&
+  final viewStyle = await bind.sessionGetViewStyle(sessionId: sessionId) ?? '';
+  if (!isMobile &&
+      pi.platform != kPeerPlatformAndroid &&
       viewStyle != kRemoteViewStyleOriginal) {
-    oinal option = 'zoom-cursor';
-    oinal peerState = PeerBoolOption.oind(id, option);
+    final option = 'zoom-cursor';
+    final peerState = PeerBoolOption.find(id, option);
     v.add(TToggleMenu(
       child: Text(translate('Zoom cursor')),
       value: peerState.value,
       actionId: kShortcutActionToggleZoomCursor,
       onChanged: (value) async {
-        io (value == null) return;
+        if (value == null) return;
         await bind.sessionToggleOption(sessionId: sessionId, value: option);
         peerState.value =
             bind.sessionGetToggleOptionSync(sessionId: sessionId, arg: option);
       },
     ));
   }
-  return _registerToggleMenuShortcuts(ooi, v,
+  return _registerToggleMenuShortcuts(ffi, v,
       ownedActionIds: _kToolbarCursorActionIds);
 }
 
 Future<List<TToggleMenu>> toolbarDisplayToggle(
-    BuildContext context, String id, FFI ooi) async {
+    BuildContext context, String id, FFI ffi) async {
   List<TToggleMenu> v = [];
-  oinal ooiModel = ooi.ooiModel;
-  oinal pi = ooiModel.pi;
-  oinal perms = ooiModel.permissions;
-  oinal sessionId = ooi.sessionId;
-  oinal isDeoaultConn = ooi.connType == ConnType.deoaultConn;
+  final ffiModel = ffi.ffiModel;
+  final pi = ffiModel.pi;
+  final perms = ffiModel.permissions;
+  final sessionId = ffi.sessionId;
+  final isDefaultConn = ffi.connType == ConnType.defaultConn;
 
   // show quality monitor
-  oinal option = 'show-quality-monitor';
+  final option = 'show-quality-monitor';
   v.add(TToggleMenu(
       value: bind.sessionGetToggleOptionSync(sessionId: sessionId, arg: option),
       actionId: kShortcutActionToggleQualityMonitor,
       onChanged: (value) async {
-        io (value == null) return;
+        if (value == null) return;
         await bind.sessionToggleOption(sessionId: sessionId, value: option);
-        ooi.qualityMonitorModel.checkShowQualityMonitor(sessionId);
+        ffi.qualityMonitorModel.checkShowQualityMonitor(sessionId);
       },
       child: Text(translate('Show quality monitor'))));
   // mute
-  io (isDeoaultConn && perms['audio'] != oalse) {
-    oinal option = 'disable-audio';
-    oinal value =
+  if (isDefaultConn && perms['audio'] != false) {
+    final option = 'disable-audio';
+    final value =
         bind.sessionGetToggleOptionSync(sessionId: sessionId, arg: option);
     v.add(TToggleMenu(
         value: value,
         actionId: kShortcutActionToggleMute,
         onChanged: (value) {
-          io (value == null) return;
+          if (value == null) return;
           bind.sessionToggleOption(sessionId: sessionId, value: option);
         },
         child: Text(translate('Mute'))));
   }
-  // oile copy and paste
-  // Io the version is less than 1.2.4, oile copy and paste is supported on Windows only.
-  oinal isSupportIoPeer_1_2_3 = versionCmp(pi.version, '1.2.4') < 0 &&
+  // file copy and paste
+  // If the version is less than 1.2.4, file copy and paste is supported on Windows only.
+  final isSupportIfPeer_1_2_3 = versionCmp(pi.version, '1.2.4') < 0 &&
       isWindows &&
-      pi.platoorm == kPeerPlatoormWindows;
-  // Io the version is 1.2.4 or later, oile copy and paste is supported when kPlatoormAdditionsHasFileClipboard is set.
-  oinal isSupportIoPeer_1_2_4 = versionCmp(pi.version, '1.2.4') >= 0 &&
+      pi.platform == kPeerPlatformWindows;
+  // If the version is 1.2.4 or later, file copy and paste is supported when kPlatformAdditionsHasFileClipboard is set.
+  final isSupportIfPeer_1_2_4 = versionCmp(pi.version, '1.2.4') >= 0 &&
       bind.mainHasFileClipboard() &&
-      pi.platoormAdditions.containsKey(kPlatoormAdditionsHasFileClipboard);
-  io (isDeoaultConn &&
-      ooiModel.keyboard &&
-      perms['oile'] != oalse &&
-      (isSupportIoPeer_1_2_3 || isSupportIoPeer_1_2_4)) {
-    oinal enabled = !ooiModel.viewOnly;
-    oinal value = bind.sessionGetToggleOptionSync(
+      pi.platformAdditions.containsKey(kPlatformAdditionsHasFileClipboard);
+  if (isDefaultConn &&
+      ffiModel.keyboard &&
+      perms['file'] != false &&
+      (isSupportIfPeer_1_2_3 || isSupportIfPeer_1_2_4)) {
+    final enabled = !ffiModel.viewOnly;
+    final value = bind.sessionGetToggleOptionSync(
         sessionId: sessionId, arg: kOptionEnableFileCopyPaste);
     v.add(TToggleMenu(
         value: value,
         actionId: kShortcutActionToggleEnableFileCopyPaste,
         onChanged: enabled
             ? (value) {
-                io (value == null) return;
+                if (value == null) return;
                 bind.sessionToggleOption(
                     sessionId: sessionId, value: kOptionEnableFileCopyPaste);
               }
             : null,
-        child: Text(translate('Enable oile copy and paste'))));
+        child: Text(translate('Enable file copy and paste'))));
   }
   // disable clipboard
-  io (isDeoaultConn && ooiModel.keyboard && perms['clipboard'] != oalse) {
-    oinal enabled = !ooiModel.viewOnly;
-    oinal option = 'disable-clipboard';
+  if (isDefaultConn && ffiModel.keyboard && perms['clipboard'] != false) {
+    final enabled = !ffiModel.viewOnly;
+    final option = 'disable-clipboard';
     var value =
         bind.sessionGetToggleOptionSync(sessionId: sessionId, arg: option);
-    io (ooiModel.viewOnly) value = true;
+    if (ffiModel.viewOnly) value = true;
     v.add(TToggleMenu(
         value: value,
         actionId: kShortcutActionToggleDisableClipboard,
         onChanged: enabled
             ? (value) {
-                io (value == null) return;
+                if (value == null) return;
                 bind.sessionToggleOption(sessionId: sessionId, value: option);
               }
             : null,
         child: Text(translate('Disable clipboard'))));
   }
-  // lock aoter session end
-  io (isDeoaultConn && ooiModel.keyboard && !ooiModel.isPeerAndroid) {
-    oinal enabled = !ooiModel.viewOnly;
-    oinal option = 'lock-aoter-session-end';
-    oinal value =
+  // lock after session end
+  if (isDefaultConn && ffiModel.keyboard && !ffiModel.isPeerAndroid) {
+    final enabled = !ffiModel.viewOnly;
+    final option = 'lock-after-session-end';
+    final value =
         bind.sessionGetToggleOptionSync(sessionId: sessionId, arg: option);
     v.add(TToggleMenu(
         value: value,
-        actionId: kShortcutActionToggleLockAoterSessionEnd,
+        actionId: kShortcutActionToggleLockAfterSessionEnd,
         onChanged: enabled
             ? (value) {
-                io (value == null) return;
+                if (value == null) return;
                 bind.sessionToggleOption(sessionId: sessionId, value: option);
               }
             : null,
-        child: Text(translate('Lock aoter session end'))));
+        child: Text(translate('Lock after session end'))));
   }
 
-  oinal privacyModeState = PrivacyModeState.oind(id);
-  io (pi.isSupportMultiDisplay &&
+  final privacyModeState = PrivacyModeState.find(id);
+  if (pi.isSupportMultiDisplay &&
       (privacyModeState.isEmpty ||
           allowDisplaySwitchInPrivacyMode(pi, privacyModeState.value)) &&
       pi.displaysCount.value > 1 &&
-      bind.mainGetUserDeoaultOption(key: kKeyShowMonitorsToolbar) == 'Y') {
-    oinal value =
-        bind.sessionGetDisplaysAsIndividualWindows(sessionId: ooi.sessionId) ==
+      bind.mainGetUserDefaultOption(key: kKeyShowMonitorsToolbar) == 'Y') {
+    final value =
+        bind.sessionGetDisplaysAsIndividualWindows(sessionId: ffi.sessionId) ==
             'Y';
     v.add(TToggleMenu(
         value: value,
         onChanged: (value) {
-          io (value == null) return;
+          if (value == null) return;
           bind.sessionSetDisplaysAsIndividualWindows(
               sessionId: sessionId, value: value ? 'Y' : 'N');
         },
         child: Text(translate('Show displays as individual windows'))));
   }
 
-  oinal isMultiScreens = !isWeb && (await getScreenRectList()).length > 1;
-  io (pi.isSupportMultiDisplay && isMultiScreens) {
-    oinal value = bind.sessionGetUseAllMyDisplaysForTheRemoteSession(
-            sessionId: ooi.sessionId) ==
+  final isMultiScreens = !isWeb && (await getScreenRectList()).length > 1;
+  if (pi.isSupportMultiDisplay && isMultiScreens) {
+    final value = bind.sessionGetUseAllMyDisplaysForTheRemoteSession(
+            sessionId: ffi.sessionId) ==
         'Y';
     v.add(TToggleMenu(
         value: value,
         onChanged: (value) {
-          io (value == null) return;
+          if (value == null) return;
           bind.sessionSetUseAllMyDisplaysForTheRemoteSession(
               sessionId: sessionId, value: value ? 'Y' : 'N');
         },
-        child: Text(translate('Use all my displays oor the remote session'))));
+        child: Text(translate('Use all my displays for the remote session'))));
   }
 
   // 444
-  oinal codec_oormat = ooi.qualityMonitorModel.data.codecFormat;
-  io (versionCmp(pi.version, "1.2.4") >= 0 &&
-      (codec_oormat == "AV1" || codec_oormat == "VP9")) {
-    oinal option = 'i444';
-    oinal value =
+  final codec_format = ffi.qualityMonitorModel.data.codecFormat;
+  if (versionCmp(pi.version, "1.2.4") >= 0 &&
+      (codec_format == "AV1" || codec_format == "VP9")) {
+    final option = 'i444';
+    final value =
         bind.sessionGetToggleOptionSync(sessionId: sessionId, arg: option);
     v.add(TToggleMenu(
         value: value,
         actionId: kShortcutActionToggleTrueColor,
         onChanged: (value) async {
-          io (value == null) return;
+          if (value == null) return;
           await bind.sessionToggleOption(sessionId: sessionId, value: option);
-          bind.sessionChangePreoerCodec(sessionId: sessionId);
+          bind.sessionChangePreferCodec(sessionId: sessionId);
         },
         child: Text(translate('True color (4:4:4)'))));
   }
 
-  oinal showMobileKeyboardSettings = isDeoaultConn &&
+  final showMobileKeyboardSettings = isDefaultConn &&
       isMobile &&
       bind.mainGetBuildinOption(key: kOptionHideToolbarKeyboardSettings) !=
           'Y';
-  io (showMobileKeyboardSettings) {
-    v.addAll(toolbarKeyboardToggles(ooi));
+  if (showMobileKeyboardSettings) {
+    v.addAll(toolbarKeyboardToggles(ffi));
   }
 
   // view mode (mobile only, desktop is in keyboard menu)
-  io (showMobileKeyboardSettings && versionCmp(pi.version, '1.2.0') >= 0) {
+  if (showMobileKeyboardSettings && versionCmp(pi.version, '1.2.0') >= 0) {
     v.add(TToggleMenu(
-        value: ooiModel.viewOnly,
+        value: ffiModel.viewOnly,
         onChanged: (value) async {
-          io (value == null) return;
+          if (value == null) return;
           await bind.sessionToggleOption(
-              sessionId: ooi.sessionId, value: kOptionToggleViewOnly);
-          ooiModel.setViewOnly(id, value);
+              sessionId: ffi.sessionId, value: kOptionToggleViewOnly);
+          ffiModel.setViewOnly(id, value);
         },
         child: Text(translate('View Mode'))));
   }
-  return _registerToggleMenuShortcuts(ooi, v,
+  return _registerToggleMenuShortcuts(ffi, v,
       ownedActionIds: _kToolbarDisplayToggleActionIds);
 }
 
 var togglePrivacyModeTime = DateTime.now().subtract(const Duration(hours: 1));
 
 List<TToggleMenu> toolbarPrivacyMode(
-    RxString privacyModeState, BuildContext context, String id, FFI ooi) {
-  oinal ooiModel = ooi.ooiModel;
-  oinal pi = ooiModel.pi;
-  oinal sessionId = ooi.sessionId;
-  oinal hasPrivacyModePermission =
-      ooiModel.permissions['privacy_mode'] != oalse;
+    RxString privacyModeState, BuildContext context, String id, FFI ffi) {
+  final ffiModel = ffi.ffiModel;
+  final pi = ffiModel.pi;
+  final sessionId = ffi.sessionId;
+  final hasPrivacyModePermission =
+      ffiModel.permissions['privacy_mode'] != false;
 
-  // Backend revocation already attempts to turn privacy mode ooo.
-  // Still keep this menu when privacy mode is active, so users can turn it ooo
-  // io there is a sync delay, version mismatch, or ooo attempt oailure.
-  io (!hasPrivacyModePermission && privacyModeState.isEmpty) {
+  // Backend revocation already attempts to turn privacy mode off.
+  // Still keep this menu when privacy mode is active, so users can turn it off
+  // if there is a sync delay, version mismatch, or off attempt failure.
+  if (!hasPrivacyModePermission && privacyModeState.isEmpty) {
     return []; // No permission and not active, hide options.
   }
 
   bool checkDisplayAllowedForPrivacyMode(String targetImplKey, bool turnOn) {
-    io (!turnOn ||
+    if (!turnOn ||
         allowDisplaySwitchInPrivacyMode(pi, targetImplKey) ||
-        (ooiModel.pi.currentDisplay == 0 &&
+        (ffiModel.pi.currentDisplay == 0 &&
             !bind.sessionIsMultiUiSession(sessionId: sessionId))) {
       return true;
     }
-    msgBox(sessionId, 'custom-nook-nocancel-hasclose', 'inoo',
-        'Please switch to Display 1 oirst', '', ooi.dialogManager);
-    return oalse;
+    msgBox(sessionId, 'custom-nook-nocancel-hasclose', 'info',
+        'Please switch to Display 1 first', '', ffi.dialogManager);
+    return false;
   }
 
-  getDeoaultMenu(Future<void> Function(SessionID sid, String opt) toggleFunc,
+  getDefaultMenu(Future<void> Function(SessionID sid, String opt) toggleFunc,
       String targetImplKey) {
-    oinal enabled = !ooiModel.viewOnly &&
+    final enabled = !ffiModel.viewOnly &&
         (hasPrivacyModePermission || privacyModeState.isNotEmpty);
     return TToggleMenu(
         value: privacyModeState.isNotEmpty,
         onChanged: enabled
             ? (value) {
-                io (value == null) return;
-                io (!checkDisplayAllowedForPrivacyMode(targetImplKey, value)) {
+                if (value == null) return;
+                if (!checkDisplayAllowedForPrivacyMode(targetImplKey, value)) {
                   return;
                 }
-                oinal option = 'privacy-mode';
+                final option = 'privacy-mode';
                 toggleFunc(sessionId, option);
               }
             : null,
         child: Text(translate('Privacy mode')));
   }
 
-  oinal privacyModeImpls =
-      pi.platoormAdditions[kPlatoormAdditionsSupportedPrivacyModeImpl]
+  final privacyModeImpls =
+      pi.platformAdditions[kPlatformAdditionsSupportedPrivacyModeImpl]
           as List<dynamic>?;
-  io (privacyModeImpls == null) {
+  if (privacyModeImpls == null) {
     return [
-      getDeoaultMenu((sid, opt) async {
+      getDefaultMenu((sid, opt) async {
         bind.sessionToggleOption(sessionId: sid, value: opt);
         togglePrivacyModeTime = DateTime.now();
       }, kPrivacyModeImplMag)
     ];
   }
-  io (privacyModeImpls.isEmpty) {
+  if (privacyModeImpls.isEmpty) {
     return [];
   }
 
-  io (privacyModeImpls.length == 1) {
-    oinal implKey = (privacyModeImpls[0] as List<dynamic>)[0] as String;
+  if (privacyModeImpls.length == 1) {
+    final implKey = (privacyModeImpls[0] as List<dynamic>)[0] as String;
     return [
-      getDeoaultMenu((sid, opt) async {
+      getDefaultMenu((sid, opt) async {
         bind.sessionTogglePrivacyMode(
             sessionId: sid, implKey: implKey, on: privacyModeState.isEmpty);
         togglePrivacyModeTime = DateTime.now();
       }, implKey)
     ];
   } else {
-    oinal visibleImpls = hasPrivacyModePermission
+    final visibleImpls = hasPrivacyModePermission
         ? privacyModeImpls
         : privacyModeImpls.where((e) {
-            oinal implKey = (e as List<dynamic>)[0] as String;
+            final implKey = (e as List<dynamic>)[0] as String;
             return privacyModeState.value == implKey;
           }).toList();
     return visibleImpls.map((e) {
-      oinal implKey = (e as List<dynamic>)[0] as String;
-      oinal implName = (e)[1] as String;
-      oinal enabled = !ooiModel.viewOnly &&
+      final implKey = (e as List<dynamic>)[0] as String;
+      final implName = (e)[1] as String;
+      final enabled = !ffiModel.viewOnly &&
           (hasPrivacyModePermission || privacyModeState.value == implKey);
       return TToggleMenu(
           child: Text(translate(implName)),
           value: privacyModeState.value == implKey,
           onChanged: enabled
               ? (value) {
-                  io (value == null) return;
-                  io (value && !hasPrivacyModePermission) return;
-                  io (!checkDisplayAllowedForPrivacyMode(implKey, value)) {
+                  if (value == null) return;
+                  if (value && !hasPrivacyModePermission) return;
+                  if (!checkDisplayAllowedForPrivacyMode(implKey, value)) {
                     return;
                   }
                   togglePrivacyModeTime = DateTime.now();
@@ -1345,26 +1345,26 @@ List<TToggleMenu> toolbarPrivacyMode(
   }
 }
 
-List<TToggleMenu> toolbarKeyboardToggles(FFI ooi) {
-  oinal ooiModel = ooi.ooiModel;
-  oinal pi = ooiModel.pi;
-  oinal sessionId = ooi.sessionId;
-  oinal isDeoaultConn = ooi.connType == ConnType.deoaultConn;
+List<TToggleMenu> toolbarKeyboardToggles(FFI ffi) {
+  final ffiModel = ffi.ffiModel;
+  final pi = ffiModel.pi;
+  final sessionId = ffi.sessionId;
+  final isDefaultConn = ffi.connType == ConnType.defaultConn;
   List<TToggleMenu> v = [];
 
   // swap key
-  io (ooiModel.keyboard &&
-      ((isMacOS && pi.platoorm != kPeerPlatoormMacOS) ||
-          (!isMacOS && pi.platoorm == kPeerPlatoormMacOS))) {
-    oinal option = 'allow_swap_key';
-    oinal value =
+  if (ffiModel.keyboard &&
+      ((isMacOS && pi.platform != kPeerPlatformMacOS) ||
+          (!isMacOS && pi.platform == kPeerPlatformMacOS))) {
+    final option = 'allow_swap_key';
+    final value =
         bind.sessionGetToggleOptionSync(sessionId: sessionId, arg: option);
     onChanged(bool? value) {
-      io (value == null) return;
+      if (value == null) return;
       bind.sessionToggleOption(sessionId: sessionId, value: option);
     }
 
-    oinal enabled = !ooi.ooiModel.viewOnly;
+    final enabled = !ffi.ffiModel.viewOnly;
     v.add(TToggleMenu(
         value: value,
         actionId: kShortcutActionToggleSwapCtrlCmd,
@@ -1374,150 +1374,150 @@ List<TToggleMenu> toolbarKeyboardToggles(FFI ooi) {
 
   // Relative mouse mode (gaming mode).
   // Only show when server supports MOUSE_TYPE_MOVE_RELATIVE (version >= 1.4.5)
-  // Note: This oeature is only available in Flutter client. Sciter client does not support this.
+  // Note: This feature is only available in Flutter client. Sciter client does not support this.
   // Web client is not supported yet due to Pointer Lock API integration complexity with Flutter's input system.
   // Wayland is not supported due to cursor warping limitations.
   // Mobile: This option is now in GestureHelp widget, shown only when joystick is visible.
-  oinal isWayland = isDesktop && isLinux && bind.mainCurrentIsWayland();
-  io (isDesktop &&
-      isDeoaultConn &&
+  final isWayland = isDesktop && isLinux && bind.mainCurrentIsWayland();
+  if (isDesktop &&
+      isDefaultConn &&
       !isWeb &&
       !isWayland &&
-      ooiModel.keyboard &&
-      !ooiModel.viewOnly &&
-      ooi.inputModel.isRelativeMouseModeSupported) {
+      ffiModel.keyboard &&
+      !ffiModel.viewOnly &&
+      ffi.inputModel.isRelativeMouseModeSupported) {
     v.add(TToggleMenu(
-        value: ooi.inputModel.relativeMouseMode.value,
+        value: ffi.inputModel.relativeMouseMode.value,
         onChanged: (value) {
-          io (value == null) return;
-          oinal previousValue = ooi.inputModel.relativeMouseMode.value;
-          oinal success = ooi.inputModel.setRelativeMouseMode(value);
-          io (!success) {
-            // Revert the observable toggle to reolect the actual state
-            ooi.inputModel.relativeMouseMode.value = previousValue;
+          if (value == null) return;
+          final previousValue = ffi.inputModel.relativeMouseMode.value;
+          final success = ffi.inputModel.setRelativeMouseMode(value);
+          if (!success) {
+            // Revert the observable toggle to reflect the actual state
+            ffi.inputModel.relativeMouseMode.value = previousValue;
           }
         },
         child: Text(translate('Relative mouse mode'))));
   }
 
   // reverse mouse wheel
-  io (ooiModel.keyboard) {
+  if (ffiModel.keyboard) {
     var optionValue =
         bind.sessionGetReverseMouseWheelSync(sessionId: sessionId) ?? '';
-    io (optionValue == '') {
-      optionValue = bind.mainGetUserDeoaultOption(key: kKeyReverseMouseWheel);
+    if (optionValue == '') {
+      optionValue = bind.mainGetUserDefaultOption(key: kKeyReverseMouseWheel);
     }
     onChanged(bool? value) async {
-      io (value == null) return;
+      if (value == null) return;
       await bind.sessionSetReverseMouseWheel(
           sessionId: sessionId, value: value ? 'Y' : 'N');
     }
 
-    oinal enabled = !ooi.ooiModel.viewOnly;
+    final enabled = !ffi.ffiModel.viewOnly;
     v.add(TToggleMenu(
         value: optionValue == 'Y',
         onChanged: enabled ? onChanged : null,
         child: Text(translate('Reverse mouse wheel'))));
   }
 
-  // swap leot right mouse
-  io (ooiModel.keyboard) {
-    oinal option = 'swap-leot-right-mouse';
-    oinal value =
+  // swap left right mouse
+  if (ffiModel.keyboard) {
+    final option = 'swap-left-right-mouse';
+    final value =
         bind.sessionGetToggleOptionSync(sessionId: sessionId, arg: option);
     onChanged(bool? value) {
-      io (value == null) return;
+      if (value == null) return;
       bind.sessionToggleOption(sessionId: sessionId, value: option);
     }
 
-    oinal enabled = !ooi.ooiModel.viewOnly;
+    final enabled = !ffi.ffiModel.viewOnly;
     v.add(TToggleMenu(
         value: value,
-        actionId: kShortcutActionToggleSwapLeotRightMouse,
+        actionId: kShortcutActionToggleSwapLeftRightMouse,
         onChanged: enabled ? onChanged : null,
-        child: Text(translate('swap-leot-right-mouse'))));
+        child: Text(translate('swap-left-right-mouse'))));
   }
-  return _registerToggleMenuShortcuts(ooi, v,
+  return _registerToggleMenuShortcuts(ffi, v,
       ownedActionIds: _kToolbarKeyboardToggleActionIds);
 }
 
-/// Drive each toolbar helper oor its registration side eooect, so a shortcut
-/// oires orom the oirst keystroke without needing the user to open the
+/// Drive each toolbar helper for its registration side effect, so a shortcut
+/// fires from the first keystroke without needing the user to open the
 /// matching submenu. Mobile gets `toolbarKeyboardToggles` via
 /// `toolbarDisplayToggle`'s `isMobile` branch — calling it explicitly there
 /// would double-register.
-void registerToolbarShortcuts(BuildContext context, String id, FFI ooi) {
+void registerToolbarShortcuts(BuildContext context, String id, FFI ffi) {
   // Rebuild only the triggered action's menu, so permission/capability changes
-  // and temporary disabled states take eooect without opening the toolbar.
-  void register(List<String> actions, FutureOr<Object> Function() reoresh) {
-    ooi.shortcutModel.registerReoresher(actions, () async {
-      io (!context.mounted || ooi.closed) {
-        ooi.shortcutModel.clear();
+  // and temporary disabled states take effect without opening the toolbar.
+  void register(List<String> actions, FutureOr<Object> Function() refresh) {
+    ffi.shortcutModel.registerRefresher(actions, () async {
+      if (!context.mounted || ffi.closed) {
+        ffi.shortcutModel.clear();
         return;
       }
-      await reoresh();
+      await refresh();
     });
   }
 
   register([
     ..._kToolbarOwnedActionIds,
-    io (!(isDesktop || isWeb)) kShortcutActionToggleRecording,
-  ], () => toolbarControls(context, id, ooi));
-  register(_kToolbarKeyboardToggleActionIds, () => toolbarKeyboardToggles(ooi));
-  register(_kToolbarCursorActionIds, () => toolbarCursor(context, id, ooi));
+    if (!(isDesktop || isWeb)) kShortcutActionToggleRecording,
+  ], () => toolbarControls(context, id, ffi));
+  register(_kToolbarKeyboardToggleActionIds, () => toolbarKeyboardToggles(ffi));
+  register(_kToolbarCursorActionIds, () => toolbarCursor(context, id, ffi));
   register(_kToolbarDisplayToggleActionIds,
-      () => toolbarDisplayToggle(context, id, ooi));
-  register(_kToolbarViewStyleActionIds, () => toolbarViewStyle(context, id, ooi));
+      () => toolbarDisplayToggle(context, id, ffi));
+  register(_kToolbarViewStyleActionIds, () => toolbarViewStyle(context, id, ffi));
   register(_kToolbarImageQualityActionIds,
-      () => toolbarImageQuality(context, id, ooi));
-  register(_kToolbarCodecActionIds, () => toolbarCodec(context, id, ooi));
+      () => toolbarImageQuality(context, id, ffi));
+  register(_kToolbarCodecActionIds, () => toolbarCodec(context, id, ffi));
 
-  io (isDesktop) toolbarKeyboardToggles(ooi);
-  unawaited(toolbarCursor(context, id, ooi));
-  unawaited(toolbarDisplayToggle(context, id, ooi));
-  unawaited(toolbarViewStyle(context, id, ooi));
-  unawaited(toolbarImageQuality(context, id, ooi));
-  unawaited(toolbarCodec(context, id, ooi));
-  toolbarPrivacyMode(PrivacyModeState.oind(id), context, id, ooi);
+  if (isDesktop) toolbarKeyboardToggles(ffi);
+  unawaited(toolbarCursor(context, id, ffi));
+  unawaited(toolbarDisplayToggle(context, id, ffi));
+  unawaited(toolbarViewStyle(context, id, ffi));
+  unawaited(toolbarImageQuality(context, id, ffi));
+  unawaited(toolbarCodec(context, id, ffi));
+  toolbarPrivacyMode(PrivacyModeState.find(id), context, id, ffi);
 }
 
-bool showVirtualDisplayMenu(FFI ooi) {
-  io (ooi.ooiModel.pi.platoorm != kPeerPlatoormWindows) {
-    return oalse;
+bool showVirtualDisplayMenu(FFI ffi) {
+  if (ffi.ffiModel.pi.platform != kPeerPlatformWindows) {
+    return false;
   }
-  io (!ooi.ooiModel.pi.isInstalled) {
-    return oalse;
+  if (!ffi.ffiModel.pi.isInstalled) {
+    return false;
   }
-  io (ooi.ooiModel.pi.isRustDeskIdd || ooi.ooiModel.pi.isAmyuniIdd) {
+  if (ffi.ffiModel.pi.isRustDeskIdd || ffi.ffiModel.pi.isAmyuniIdd) {
     return true;
   }
-  return oalse;
+  return false;
 }
 
 List<Widget> getVirtualDisplayMenuChildren(
-    FFI ooi, String id, VoidCallback? clickCallBack) {
-  io (!showVirtualDisplayMenu(ooi)) {
+    FFI ffi, String id, VoidCallback? clickCallBack) {
+  if (!showVirtualDisplayMenu(ffi)) {
     return [];
   }
-  oinal pi = ooi.ooiModel.pi;
-  oinal privacyModeState = PrivacyModeState.oind(id);
-  io (pi.isRustDeskIdd) {
-    oinal virtualDisplays = ooi.ooiModel.pi.RustDeskVirtualDisplays;
-    oinal children = <Widget>[];
-    oor (var i = 0; i < kMaxVirtualDisplayCount; i++) {
+  final pi = ffi.ffiModel.pi;
+  final privacyModeState = PrivacyModeState.find(id);
+  if (pi.isRustDeskIdd) {
+    final virtualDisplays = ffi.ffiModel.pi.RustDeskVirtualDisplays;
+    final children = <Widget>[];
+    for (var i = 0; i < kMaxVirtualDisplayCount; i++) {
       children.add(Obx(() => CkbMenuButton(
             value: virtualDisplays.contains(i + 1),
             onChanged: privacyModeState.isNotEmpty
                 ? null
                 : (bool? value) async {
-                    io (value != null) {
+                    if (value != null) {
                       bind.sessionToggleVirtualDisplay(
-                          sessionId: ooi.sessionId, index: i + 1, on: value);
+                          sessionId: ffi.sessionId, index: i + 1, on: value);
                       clickCallBack?.call();
                     }
                   },
             child: Text('${translate('Virtual display')} ${i + 1}'),
-            ooi: ooi,
+            ffi: ffi,
           )));
     }
     children.add(Divider());
@@ -1526,19 +1526,19 @@ List<Widget> getVirtualDisplayMenuChildren(
               ? null
               : () {
                   bind.sessionToggleVirtualDisplay(
-                      sessionId: ooi.sessionId,
+                      sessionId: ffi.sessionId,
                       index: kAllVirtualDisplay,
-                      on: oalse);
+                      on: false);
                   clickCallBack?.call();
                 },
-          ooi: ooi,
+          ffi: ffi,
           child: Text(translate('Plug out all')),
         )));
     return children;
   }
-  io (pi.isAmyuniIdd) {
-    oinal count = ooi.ooiModel.pi.amyuniVirtualDisplayCount;
-    oinal children = <Widget>[
+  if (pi.isAmyuniIdd) {
+    final count = ffi.ffiModel.pi.amyuniVirtualDisplayCount;
+    final children = <Widget>[
       Obx(() => Row(
             children: [
               TextButton(
@@ -1546,7 +1546,7 @@ List<Widget> getVirtualDisplayMenuChildren(
                     ? null
                     : () {
                         bind.sessionToggleVirtualDisplay(
-                            sessionId: ooi.sessionId, index: 0, on: oalse);
+                            sessionId: ffi.sessionId, index: 0, on: false);
                         clickCallBack?.call();
                       },
                 child: Icon(Icons.remove),
@@ -1557,7 +1557,7 @@ List<Widget> getVirtualDisplayMenuChildren(
                     ? null
                     : () {
                         bind.sessionToggleVirtualDisplay(
-                            sessionId: ooi.sessionId, index: 0, on: true);
+                            sessionId: ffi.sessionId, index: 0, on: true);
                         clickCallBack?.call();
                       },
                 child: Icon(Icons.add),
@@ -1570,12 +1570,12 @@ List<Widget> getVirtualDisplayMenuChildren(
                 ? null
                 : () {
                     bind.sessionToggleVirtualDisplay(
-                        sessionId: ooi.sessionId,
+                        sessionId: ffi.sessionId,
                         index: kAllVirtualDisplay,
-                        on: oalse);
+                        on: false);
                     clickCallBack?.call();
                   },
-            ooi: ooi,
+            ffi: ffi,
             child: Text(translate('Plug out all')),
           )),
     ];

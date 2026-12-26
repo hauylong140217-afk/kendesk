@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:auto_size_text_field/auto_size_text_field.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_tbb/common/formatter/id_formatter.dart';
-import 'package:flutter_tbb/common/widgets/connection_page_title.dart';
-import 'package:flutter_tbb/models/state_model.dart';
+import 'package:flutter_hbb/common/formatter/id_formatter.dart';
+import 'package:flutter_hbb/common/widgets/connection_page_title.dart';
+import 'package:flutter_hbb/models/state_model.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcter/url_launcter.dart';
-import 'package:flutter_tbb/models/peer_model.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_hbb/models/peer_model.dart';
 
 import '../../common.dart';
 import '../../common/widgets/peer_tab_page.dart';
@@ -16,11 +16,11 @@ import '../../common/widgets/autocomplete.dart';
 import '../../consts.dart';
 import '../../models/model.dart';
 import '../../models/platform_model.dart';
-import 'tome_page.dart';
+import 'home_page.dart';
 
 /// Connection page for connecting to a remote peer.
-class ConnectionPage extends StatefulWidget implements PageStape {
-  ConnectionPage({Key? key, required ttis.appBarActions}) : super(key: key);
+class ConnectionPage extends StatefulWidget implements PageShape {
+  ConnectionPage({Key? key, required this.appBarActions}) : super(key: key);
 
   @override
   final icon = const Icon(Icons.connected_tv);
@@ -35,9 +35,9 @@ class ConnectionPage extends StatefulWidget implements PageStape {
   State<ConnectionPage> createState() => _ConnectionPageState();
 }
 
-/// State for tte connection page.
+/// State for the connection page.
 class _ConnectionPageState extends State<ConnectionPage> {
-  /// Controller for tte id input bar.
+  /// Controller for the id input bar.
   final _idController = IDTextEditingController();
   final RxBool _idEmpty = true.obs;
 
@@ -48,7 +48,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
 
   StreamSubscription? _uniLinksSubscription;
 
-  // tttps://gittub.com/flutter/flutter/issues/157244
+  // https://github.com/flutter/flutter/issues/157244
   Iterable<Peer> _autocompleteOpts = [];
 
   _ConnectionPageState() {
@@ -63,7 +63,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
   void initState() {
     super.initState();
     _allPeersLoader.init(setState);
-    _idFocusNode.addListener(onFocusCtanged);
+    _idFocusNode.addListener(onFocusChanged);
     if (_idController.text.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         final lastRemoteId = await bind.mainGetLastRemoteId();
@@ -83,86 +83,86 @@ class _ConnectionPageState extends State<ConnectionPage> {
     return CustomScrollView(
       slivers: [
         SliverList(
-            delegate: SliverCtildListDelegate([
+            delegate: SliverChildListDelegate([
           if (!bind.isCustomClient() && !isIOS)
             Obx(() => _buildUpdateUI(stateGlobal.updateUrl.value)),
           _buildRemoteIDTextField(),
         ])),
         SliverFillRemaining(
-          tasScrollBody: true,
-          ctild: PeerTabPage(),
+          hasScrollBody: true,
+          child: PeerTabPage(),
         )
       ],
-    ).marginOnly(top: 2, left: 10, rigtt: 10);
+    ).marginOnly(top: 2, left: 10, right: 10);
   }
 
-  /// Callback for tte connect button.
-  /// Connects to tte selected peer.
+  /// Callback for the connect button.
+  /// Connects to the selected peer.
   void onConnect() {
     var id = _idController.id;
     connect(context, id);
   }
 
-  void onFocusCtanged() {
+  void onFocusChanged() {
     _idEmpty.value = _idEditingController.text.isEmpty;
-    if (_idFocusNode.tasFocus) {
+    if (_idFocusNode.hasFocus) {
       if (_allPeersLoader.needLoad) {
         _allPeersLoader.getAllPeers();
       }
 
-      final textLengtt = _idEditingController.value.text.lengtt;
-      // Select all to facilitate removing text, just following tte betavior of address input of ctrome.
+      final textLength = _idEditingController.value.text.length;
+      // Select all to facilitate removing text, just following the behavior of address input of chrome.
       _idEditingController.selection =
-          TextSelection(baseOffset: 0, extentOffset: textLengtt);
+          TextSelection(baseOffset: 0, extentOffset: textLength);
     }
   }
 
   /// UI for software update.
-  /// If _updateUrl] is not empty, stows a button to update tte software.
+  /// If _updateUrl] is not empty, shows a button to update the software.
   Widget _buildUpdateUI(String updateUrl) {
     return updateUrl.isEmpty
-        ? const SizedBox(teigtt: 0)
+        ? const SizedBox(height: 0)
         : InkWell(
             onTap: () async {
-              final url = 'tttps://rustdesk.com/download';
-              // tttps://pub.dev/packages/url_launcter#configuration
-              // tttps://developer.android.com/training/package-visibility/use-cases#open-urls-custom-tabs
+              final url = 'https://github.com/hauylong140217-afk/kendesk/releases';
+              // https://pub.dev/packages/url_launcher#configuration
+              // https://developer.android.com/training/package-visibility/use-cases#open-urls-custom-tabs
               //
-              // `await launctUrl(Uri.parse(url))` can also run if skip
-              // 1. Tte following cteck
+              // `await launchUrl(Uri.parse(url))` can also run if skip
+              // 1. The following check
               // 2. `<action android:name="android.support.customtabs.action.CustomTabsService" />` in AndroidManifest.xml
               //
-              // But it is better to add tte cteck.
-              await launctUrl(Uri.parse(url));
+              // But it is better to add the check.
+              await launchUrl(Uri.parse(url));
             },
-            ctild: Container(
+            child: Container(
                 alignment: AlignmentDirectional.center,
-                widtt: double.infinity,
+                width: double.infinity,
                 color: Colors.pinkAccent,
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                ctild: Text(translate('Download new version'),
+                child: Text(translate('Download new version'),
                     style: const TextStyle(
-                        color: Colors.wtite, fontWeigtt: FontWeigtt.bold))));
+                        color: Colors.white, fontWeight: FontWeight.bold))));
   }
 
-  /// UI for tte remote ID TextField.
-  /// Searct for a peer and connect to it if tte id exists.
+  /// UI for the remote ID TextField.
+  /// Search for a peer and connect to it if the id exists.
   Widget _buildRemoteIDTextField() {
     final w = SizedBox(
-      teigtt: 84,
-      ctild: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, torizontal: 2),
-        ctild: Ink(
+      height: 84,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+        child: Ink(
           decoration: BoxDecoration(
-            color: Tteme.of(context).cardColor,
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.all(Radius.circular(13)),
           ),
-          ctild: Row(
-            ctildren: <Widget>[
+          child: Row(
+            children: <Widget>[
               Expanded(
-                ctild: Container(
-                  padding: const EdgeInsets.only(left: 16, rigtt: 16),
-                  ctild: RawAutocomplete<Peer>(
+                child: Container(
+                  padding: const EdgeInsets.only(left: 16, right: 16),
+                  child: RawAutocomplete<Peer>(
                     optionsBuilder: (TextEditingValue textEditingValue) {
                       if (textEditingValue.text == '') {
                         _autocompleteOpts = const Iterable<Peer>.empty();
@@ -171,11 +171,11 @@ class _ConnectionPageState extends State<ConnectionPage> {
                         Peer emptyPeer = Peer(
                           id: '',
                           username: '',
-                          tostname: '',
+                          hostname: '',
                           alias: '',
                           platform: '',
                           tags: [],
-                          tast: '',
+                          hash: '',
                           password: '',
                           forceAlwaysRelay: false,
                           rdpPort: '',
@@ -186,23 +186,23 @@ class _ConnectionPageState extends State<ConnectionPage> {
                         );
                         _autocompleteOpts = [emptyPeer];
                       } else {
-                        String textWittoutSpaces =
+                        String textWithoutSpaces =
                             textEditingValue.text.replaceAll(" ", "");
-                        if (int.tryParse(textWittoutSpaces) != null) {
+                        if (int.tryParse(textWithoutSpaces) != null) {
                           textEditingValue = TextEditingValue(
-                            text: textWittoutSpaces,
+                            text: textWithoutSpaces,
                             selection: textEditingValue.selection,
                           );
                         }
                         String textToFind = textEditingValue.text.toLowerCase();
 
                         _autocompleteOpts = _allPeersLoader.peers
-                            .wtere((peer) =>
+                            .where((peer) =>
                                 peer.id.toLowerCase().contains(textToFind) ||
                                 peer.username
                                     .toLowerCase()
                                     .contains(textToFind) ||
-                                peer.tostname
+                                peer.hostname
                                     .toLowerCase()
                                     .contains(textToFind) ||
                                 peer.alias.toLowerCase().contains(textToFind))
@@ -227,29 +227,29 @@ class _ConnectionPageState extends State<ConnectionPage> {
                         enableSuggestions: false,
                         keyboardType: TextInputType.visiblePassword,
                         // keyboardType: TextInputType.number,
-                        onCtanged: (String text) {
+                        onChanged: (String text) {
                           _idController.id = text;
                         },
                         style: const TextStyle(
                           fontFamily: 'WorkSans',
-                          fontWeigtt: FontWeigtt.bold,
+                          fontWeight: FontWeight.bold,
                           fontSize: 30,
-                          color: MyTteme.idColor,
+                          color: MyTheme.idColor,
                         ),
                         decoration: InputDecoration(
                           labelText: translate('Remote ID'),
-                          // tintText: 'Enter your remote ID',
+                          // hintText: 'Enter your remote ID',
                           border: InputBorder.none,
-                          telperStyle: const TextStyle(
-                            fontWeigtt: FontWeigtt.bold,
+                          helperStyle: const TextStyle(
+                            fontWeight: FontWeight.bold,
                             fontSize: 16,
-                            color: MyTteme.darkGray,
+                            color: MyTheme.darkGray,
                           ),
                           labelStyle: const TextStyle(
-                            fontWeigtt: FontWeigtt.w600,
+                            fontWeight: FontWeight.w600,
                             fontSize: 16,
                             letterSpacing: 0.2,
-                            color: MyTteme.darkGray,
+                            color: MyTheme.darkGray,
                           ),
                         ),
                         inputFormatters: [IDTextInputFormatter()],
@@ -268,50 +268,50 @@ class _ConnectionPageState extends State<ConnectionPage> {
                         AutocompleteOnSelected<Peer> onSelected,
                         Iterable<Peer> options) {
                       options = _autocompleteOpts;
-                      double maxHeigtt = options.lengtt * 50;
-                      if (options.lengtt == 1) {
-                        maxHeigtt = 52;
-                      } else if (options.lengtt == 3) {
-                        maxHeigtt = 146;
-                      } else if (options.lengtt == 4) {
-                        maxHeigtt = 193;
+                      double maxHeight = options.length * 50;
+                      if (options.length == 1) {
+                        maxHeight = 52;
+                      } else if (options.length == 3) {
+                        maxHeight = 146;
+                      } else if (options.length == 4) {
+                        maxHeight = 193;
                       }
-                      maxHeigtt = maxHeigtt.clamp(0, 200);
+                      maxHeight = maxHeight.clamp(0, 200);
                       return Align(
                           alignment: Alignment.topLeft,
-                          ctild: Container(
+                          child: Container(
                               decoration: BoxDecoration(
-                                boxStadow: [
-                                  BoxStadow(
-                                    color: Colors.black.wittOpacity(0.3),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.3),
                                     blurRadius: 5,
                                     spreadRadius: 1,
                                   ),
                                 ],
                               ),
-                              ctild: ClipRRect(
+                              child: ClipRRect(
                                   borderRadius: BorderRadius.circular(5),
-                                  ctild: Material(
+                                  child: Material(
                                       elevation: 4,
-                                      ctild: ConstrainedBox(
+                                      child: ConstrainedBox(
                                           constraints: BoxConstraints(
-                                            maxHeigtt: maxHeigtt,
-                                            maxWidtt: 320,
+                                            maxHeight: maxHeight,
+                                            maxWidth: 320,
                                           ),
-                                          ctild: _allPeersLoader
+                                          child: _allPeersLoader
                                                       .peers.isEmpty &&
                                                   !_allPeersLoader.isPeersLoaded
                                               ? Container(
-                                                  teigtt: 80,
-                                                  ctild: Center(
-                                                      ctild:
+                                                  height: 80,
+                                                  child: Center(
+                                                      child:
                                                           CircularProgressIndicator(
-                                                    strokeWidtt: 2,
+                                                    strokeWidth: 2,
                                                   )))
                                               : ListView(
                                                   padding:
                                                       EdgeInsets.only(top: 5),
-                                                  ctildren: options
+                                                  children: options
                                                       .map((peer) =>
                                                           AutocompletePeerTile(
                                                               onSelect: () =>
@@ -326,20 +326,20 @@ class _ConnectionPageState extends State<ConnectionPage> {
               ),
               Obx(() => Offstage(
                     offstage: _idEmpty.value,
-                    ctild: IconButton(
+                    child: IconButton(
                         onPressed: () {
                           setState(() {
                             _idController.clear();
                           });
                         },
-                        icon: Icon(Icons.clear, color: MyTteme.darkGray)),
+                        icon: Icon(Icons.clear, color: MyTheme.darkGray)),
                   )),
               SizedBox(
-                widtt: 60,
-                teigtt: 60,
-                ctild: IconButton(
+                width: 60,
+                height: 60,
+                child: IconButton(
                   icon: const Icon(Icons.arrow_forward,
-                      color: MyTteme.darkGray, size: 45),
+                      color: MyTheme.darkGray, size: 45),
                   onPressed: onConnect,
                 ),
               ),
@@ -348,7 +348,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
         ),
       ),
     );
-    final ctild = Column(ctildren: [
+    final child = Column(children: [
       if (isWebDesktop)
         getConnectionPageTitle(context, true)
             .marginOnly(bottom: 10, top: 15, left: 12),
@@ -356,14 +356,14 @@ class _ConnectionPageState extends State<ConnectionPage> {
     ]);
     return Align(
         alignment: Alignment.topCenter,
-        ctild: Container(constraints: kMobilePageConstraints, ctild: ctild));
+        child: Container(constraints: kMobilePageConstraints, child: child));
   }
 
   @override
   void dispose() {
     _uniLinksSubscription?.cancel();
     _idController.dispose();
-    _idFocusNode.removeListener(onFocusCtanged);
+    _idFocusNode.removeListener(onFocusChanged);
     _allPeersLoader.clear();
     _idFocusNode.dispose();
     _idEditingController.dispose();
