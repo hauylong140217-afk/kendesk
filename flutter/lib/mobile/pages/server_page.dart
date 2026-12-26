@@ -514,8 +514,8 @@ class ServerInfo extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color(0xFF1D4ED8),
-                    Color(0xFF06B6D4),
+                    Color(0xFF047857),
+                    Color(0xFF10B981),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(16),
@@ -564,6 +564,8 @@ class ServerInfo extends StatelessWidget {
                 icon: const Icon(Icons.lock_outline_rounded, size: 18),
                 label: Text(translate('Set permanent password')),
                 style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF059669),
+                  side: const BorderSide(color: Color(0xFF10B981)),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   shape: RoundedRectangleBorder(

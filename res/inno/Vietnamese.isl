@@ -39,5 +39,5 @@ UninstalledAll=Đã gỡ cài đặt thành công %1 khỏi máy tính của b�
 
 [CustomMessages]
 CreateDesktopIcon=Tạo biểu tượng KenDesk trên màn hình Desktop
-RunAtStartup=Tự động chạy ngầm KenDesk cùng Windows (giống UltraViewer)
+RunAtStartup=Tự động chạy ngầm KenDesk cùng Windows
 LaunchKenDesk=Khởi chạy KenDesk ngay bây giờ

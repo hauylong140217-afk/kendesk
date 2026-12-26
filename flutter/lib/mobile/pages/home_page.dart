@@ -85,9 +85,9 @@ class HomePageState extends State<HomePage> {
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                   colors: [
-                    Color(0xFF0F172A),
-                    Color(0xFF1D4ED8),
-                    Color(0xFF0891B2),
+                    Color(0xFF065F46),
+                    Color(0xFF059669),
+                    Color(0xFF10B981),
                   ],
                 ),
               ),
@@ -102,7 +102,7 @@ class HomePageState extends State<HomePage> {
                 .toList(),
             currentIndex: _selectedIndex,
             type: BottomNavigationBarType.fixed,
-            selectedItemColor: MyTheme.accent, //
+            selectedItemColor: const Color(0xFF059669),
             unselectedItemColor: MyTheme.darkGray,
             onTap: (index) => setState(() {
               // close chat overlay when go chat page

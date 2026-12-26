@@ -1,6 +1,6 @@
 ; KenDesk Windows Setup Installer (Inno Setup 6)
 ; Prompts for English or Vietnamese, configures KenDesk language automatically,
-; installs to C:\Program Files\KenDesk, and enables background System Tray startup like UltraViewer.
+; installs to C:\Program Files\KenDesk, and enables background System Tray startup.
 
 #define MyAppName "KenDesk"
 #define MyAppVersion "1.5.5"
@@ -49,7 +49,7 @@ Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Registry]
-; Auto-start KenDesk in background System Tray on Windows login (like UltraViewer)
+; Auto-start KenDesk in background System Tray on Windows login
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KenDesk"; ValueData: """{app}\{#MyAppExeName}"" --tray"; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]

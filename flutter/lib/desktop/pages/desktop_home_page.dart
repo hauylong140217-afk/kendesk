@@ -110,7 +110,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   bool _isVietnamese() {
-    final lang = bind.mainGetLocalOptionSync(key: 'lang').toLowerCase();
+    final lang = bind.mainGetLocalOption(key: 'lang').toLowerCase();
     return lang.startsWith('vi');
   }
 
