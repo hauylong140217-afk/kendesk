@@ -1,7 +1,8 @@
-// main window right pane
+﻿// main window right pane
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -41,7 +42,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   double? get height => null;
 
   void onUsePublicServerGuide() {
-    const url = "https://rustdesk.com/pricing";
+    const url = "https://github.com/hauylong140217-afk/kendesk";
     canLaunchUrlString(url).then((can) {
       if (can) {
         launchUrlString(url);
@@ -289,6 +290,9 @@ class _ConnectionPageState extends State<ConnectionPage>
   void onWindowClose() {
     super.onWindowClose();
     bind.mainOnMainWindowClose();
+    if (isWindows) {
+      exit(0);
+    }
   }
 
   void onFocusChanged() {
@@ -315,21 +319,21 @@ class _ConnectionPageState extends State<ConnectionPage>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final titleColor = isDark ? Colors.white : const Color(0xFF064E3B);
     final subColor = isDark ? Colors.white60 : const Color(0xFF64748B);
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF131C31) : Colors.white,
+        color: isDark ? const Color(0xFF062C22) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDark
-              ? const Color(0xFF0891B2).withOpacity(0.55)
-              : const Color(0xFFA5F3FC),
+              ? const Color(0xFF059669).withOpacity(0.55)
+              : const Color(0xFFA7F3D0),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0891B2).withOpacity(isDark ? 0.16 : 0.08),
+            color: const Color(0xFF059669).withOpacity(isDark ? 0.16 : 0.08),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -344,7 +348,7 @@ class _ConnectionPageState extends State<ConnectionPage>
               height: 5,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFF0891B2), Color(0xFF10B981)],
+                  colors: [Color(0xFF059669), Color(0xFF10B981)],
                 ),
               ),
             ),
@@ -360,7 +364,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF0891B2), Color(0xFF10B981)],
+                              colors: [Color(0xFF059669), Color(0xFF10B981)],
                             ),
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -472,20 +476,20 @@ class _ConnectionPageState extends State<ConnectionPage>
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF0891B2),
+                color: Color(0xFF059669),
               ),
             ),
             const SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
                 color: isDark
-                    ? const Color(0xFF0F172A)
-                    : const Color(0xFFF0FDFA),
+                    ? const Color(0xFF064E3B)
+                    : const Color(0xFFECFDF5),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isDark
-                      ? const Color(0xFF0891B2).withOpacity(0.55)
-                      : const Color(0xFF5EEAD4),
+                      ? const Color(0xFF059669).withOpacity(0.55)
+                      : const Color(0xFF6EE7B7),
                   width: 1.4,
                 ),
               ),
@@ -669,7 +673,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                             fontSize: 15, fontWeight: FontWeight.w700),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0891B2),
+                        backgroundColor: const Color(0xFF059669),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -786,9 +790,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                   label: Text(translate('Transfer file'),
                       style: const TextStyle(fontSize: 12)),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0891B2),
+                    foregroundColor: const Color(0xFF059669),
                     side: BorderSide(
-                        color: const Color(0xFF0891B2).withOpacity(0.35)),
+                        color: const Color(0xFF059669).withOpacity(0.35)),
                     padding: const EdgeInsets.symmetric(
                         horizontal: 11, vertical: 8),
                     shape: RoundedRectangleBorder(
@@ -803,9 +807,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                     label: Text(translate('View camera'),
                         style: const TextStyle(fontSize: 12)),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0891B2),
+                      foregroundColor: const Color(0xFF059669),
                       side: BorderSide(
-                          color: const Color(0xFF0891B2).withOpacity(0.35)),
+                          color: const Color(0xFF059669).withOpacity(0.35)),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 11, vertical: 8),
                       shape: RoundedRectangleBorder(
@@ -820,9 +824,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                     label: Text(translate('Terminal'),
                         style: const TextStyle(fontSize: 12)),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0891B2),
+                      foregroundColor: const Color(0xFF059669),
                       side: BorderSide(
-                          color: const Color(0xFF0891B2).withOpacity(0.35)),
+                          color: const Color(0xFF059669).withOpacity(0.35)),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 11, vertical: 8),
                       shape: RoundedRectangleBorder(

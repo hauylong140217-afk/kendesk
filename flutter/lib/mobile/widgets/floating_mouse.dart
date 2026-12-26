@@ -1,4 +1,4 @@
-// This floating mouse widget simulates a physical mouse when connecting from mobile to desktop in touch mode.
+﻿// This floating mouse widget simulates a physical mouse when connecting from mobile to desktop in touch mode.
 
 import 'dart:async';
 import 'dart:math';
@@ -13,7 +13,7 @@ const int _kDotCount = 60;
 const double _kDotAngle = 2 * pi / _kDotCount;
 final Color _kDefaultColor = Colors.grey.withOpacity(0.7);
 final Color _kDefaultHighlightColor = Colors.white24.withOpacity(0.7);
-final Color _kTapDownColor = Colors.blue.withOpacity(0.7);
+final Color _kTapDownColor = const Color(0xFF10B981).withOpacity(0.7);
 const double _baseMouseWidth = 112.0;
 const double _baseMouseHeight = 138.0;
 const double _kShowPressedScale = 1.2;

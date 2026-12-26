@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 
@@ -55,6 +55,51 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   final RxBool _editHover = false.obs;
   final RxBool _block = false.obs;
   final RxBool _showRecentDevices = false.obs;
+  final RxBool _startWithWindows = false.obs;
+
+  Future<void> _loadStartWithWindows() async {
+    if (!isWindows) return;
+    try {
+      final res = await Process.run('reg', [
+        'query',
+        r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run',
+        '/v',
+        'KenDesk',
+      ]);
+      _startWithWindows.value = res.exitCode == 0;
+    } catch (_) {
+      _startWithWindows.value = false;
+    }
+  }
+
+  Future<void> _toggleStartWithWindows(bool enabled) async {
+    if (!isWindows) return;
+    _startWithWindows.value = enabled;
+    try {
+      if (enabled) {
+        final exePath = Platform.resolvedExecutable;
+        await Process.run('reg', [
+          'add',
+          r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run',
+          '/v',
+          'KenDesk',
+          '/t',
+          'REG_SZ',
+          '/d',
+          '"$exePath"',
+          '/f',
+        ]);
+      } else {
+        await Process.run('reg', [
+          'delete',
+          r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run',
+          '/v',
+          'KenDesk',
+          '/f',
+        ]);
+      }
+    } catch (_) {}
+  }
 
   final GlobalKey _childKey = GlobalKey();
 
@@ -68,7 +113,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       child: ChangeNotifierProvider.value(
         value: gFFI.serverModel,
         child: Container(
-          color: isDark ? const Color(0xFF0B1120) : const Color(0xFFEEF4FF),
+          color: isDark ? const Color(0xFF022C22) : const Color(0xFFECFDF5),
           child: Column(
             children: [
               _buildKenDeskTopHeader(context),
@@ -126,14 +171,14 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [
-            Color(0xFF0F172A),
-            Color(0xFF1D4ED8),
-            Color(0xFF0891B2),
+            Color(0xFF064E3B),
+            Color(0xFF047857),
+            Color(0xFF10B981),
           ],
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x280F172A),
+            color: Color(0x28064E3B),
             blurRadius: 10,
             offset: Offset(0, 3),
           ),
@@ -141,16 +186,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.14),
-              borderRadius: BorderRadius.circular(11),
-            ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
             child: SvgPicture.asset(
               'assets/icon.svg',
-              width: 32,
-              height: 32,
+              width: 42,
+              height: 42,
+              fit: BoxFit.cover,
             ),
           ),
           const SizedBox(width: 12),
@@ -237,23 +279,23 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget _buildAllowControlCard(BuildContext context) {
     final model = gFFI.serverModel;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final titleColor = isDark ? Colors.white : const Color(0xFF064E3B);
     final subColor =
         isDark ? Colors.white60 : const Color(0xFF64748B);
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF131C31) : Colors.white,
+        color: isDark ? const Color(0xFF062C22) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDark
-              ? const Color(0xFF1E3A8A).withOpacity(0.55)
-              : const Color(0xFFBFDBFE),
+              ? const Color(0xFF047857).withOpacity(0.55)
+              : const Color(0xFFA7F3D0),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1D4ED8).withOpacity(isDark ? 0.16 : 0.08),
+            color: const Color(0xFF059669).withOpacity(isDark ? 0.16 : 0.08),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -268,7 +310,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               height: 5,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFF1D4ED8), Color(0xFF06B6D4)],
+                  colors: [Color(0xFF059669), Color(0xFF10B981)],
                 ),
               ),
             ),
@@ -286,7 +328,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF1D4ED8), Color(0xFF06B6D4)],
+                              colors: [Color(0xFF059669), Color(0xFF10B981)],
                             ),
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -325,13 +367,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? const Color(0xFF0F172A)
-                            : const Color(0xFFEFF6FF),
+                            ? const Color(0xFF064E3B)
+                            : const Color(0xFFECFDF5),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: isDark
-                              ? const Color(0xFF1D4ED8).withOpacity(0.5)
-                              : const Color(0xFF93C5FD),
+                              ? const Color(0xFF059669).withOpacity(0.5)
+                              : const Color(0xFF6EE7B7),
                         ),
                       ),
                       child: Column(
@@ -345,7 +387,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1D4ED8),
+                                  color: Color(0xFF059669),
                                 ),
                               ),
                               ElevatedButton.icon(
@@ -357,7 +399,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                                       fontWeight: FontWeight.w600),
                                 ),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF1D4ED8),
+                                  backgroundColor: const Color(0xFF059669),
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   padding: const EdgeInsets.symmetric(
@@ -396,8 +438,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 1.5,
                                 color: isDark
-                                    ? const Color(0xFF38BDF8)
-                                    : const Color(0xFF0F172A),
+                                    ? const Color(0xFF34D399)
+                                    : const Color(0xFF064E3B),
                               ),
                             ).workaroundFreezeLinuxMint(),
                           ),
@@ -426,13 +468,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color:
-                                    const Color(0xFF1D4ED8).withOpacity(0.12),
+                                    const Color(0xFF059669).withOpacity(0.12),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Icon(
                                 Icons.lock_outline_rounded,
                                 size: 18,
-                                color: Color(0xFF1D4ED8),
+                                color: Color(0xFF059669),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -462,9 +504,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                               onPressed: () => DesktopSettingPage.switch2page(
                                   SettingsTabKey.safety),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF1D4ED8),
+                                foregroundColor: const Color(0xFF059669),
                                 side: const BorderSide(
-                                    color: Color(0xFF93C5FD)),
+                                    color: Color(0xFF6EE7B7)),
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 12, vertical: 8),
                                 shape: RoundedRectangleBorder(
@@ -479,6 +521,41 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                             ),
                           ],
                         ),
+                      ),
+                    const SizedBox(height: 12),
+                    if (isWindows)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? Colors.white.withOpacity(0.04)
+                              : const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isDark
+                                ? Colors.white12
+                                : const Color(0xFFBBF7D0),
+                          ),
+                        ),
+                        child: Obx(() => CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              activeColor: const Color(0xFF059669),
+                              value: _startWithWindows.value,
+                              onChanged: (v) =>
+                                  _toggleStartWithWindows(v ?? false),
+                              title: Text(
+                                _t('Start with Windows',
+                                    'Khởi động cùng Windows'),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: titleColor,
+                                ),
+                              ),
+                            )),
                       ),
                     const SizedBox(height: 12),
                     FutureBuilder<Widget>(
@@ -502,7 +579,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     return Obx(() => Container(
           margin: const EdgeInsets.only(top: 12),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF131C31) : Colors.white,
+            color: isDark ? const Color(0xFF062C22) : Colors.white,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isDark ? Colors.white12 : const Color(0xFFCBD5E1),
@@ -521,7 +598,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   child: Row(
                     children: [
                       const Icon(Icons.history_rounded,
-                          size: 18, color: Color(0xFF0891B2)),
+                          size: 18, color: Color(0xFF047857)),
                       const SizedBox(width: 8),
                       Text(
                         translate('Recent Sessions'),
@@ -530,7 +607,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                           fontWeight: FontWeight.w700,
                           color: isDark
                               ? Colors.white
-                              : const Color(0xFF0F172A),
+                              : const Color(0xFF064E3B),
                         ),
                       ),
                       const Spacer(),
@@ -720,14 +797,14 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF1D4ED8),
-            Color(0xFF06B6D4),
+            Color(0xFF059669),
+            Color(0xFF10B981),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1D4ED8).withOpacity(0.25),
+            color: const Color(0xFF059669).withOpacity(0.25),
             blurRadius: 14,
             offset: const Offset(0, 6),
           ),
@@ -989,7 +1066,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       final isToUpdate = (isWindows || isMacOS) && bind.mainIsInstalled();
       String btnText = isToUpdate ? 'Update' : 'Download';
       GestureTapCallback onPressed = () async {
-        final Uri url = Uri.parse('https://rustdesk.com/download');
+        final Uri url = Uri.parse('https://github.com/hauylong140217-afk/kendesk/releases');
         await launchUrl(url);
       };
       if (isToUpdate) {
@@ -1259,6 +1336,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   void initState() {
     super.initState();
+    _loadStartWithWindows();
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
       await gFFI.serverModel.fetchID();
       final error = await bind.mainGetError();

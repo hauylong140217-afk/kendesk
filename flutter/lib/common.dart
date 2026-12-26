@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -248,18 +248,18 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
 class MyTheme {
   MyTheme._();
 
-  static const Color grayBg = Color(0xFFF1F5F9);
-  static const Color accent = Color(0xFF1D4ED8);
-  static const Color accent50 = Color(0x771D4ED8);
-  static const Color accent80 = Color(0xAA1D4ED8);
-  static const Color canvasColor = Color(0xFF0F172A);
-  static const Color border = Color(0xFFCBD5E1);
-  static const Color idColor = Color(0xFF0284C7);
+  static const Color grayBg = Color(0xFFECFDF5);
+  static const Color accent = Color(0xFF059669);
+  static const Color accent50 = Color(0x77059669);
+  static const Color accent80 = Color(0xAA059669);
+  static const Color canvasColor = Color(0xFF022C22);
+  static const Color border = Color(0xFFA7F3D0);
+  static const Color idColor = Color(0xFF10B981);
   static const Color darkGray = Color.fromARGB(255, 100, 116, 139);
-  static const Color cmIdColor = Color(0xFF0891B2);
+  static const Color cmIdColor = Color(0xFF047857);
   static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF0284C7);
-  static const Color hoverBorder = Color(0xFF94A3B8);
+  static const Color button = Color(0xFF059669);
+  static const Color hoverBorder = Color(0xFF6EE7B7);
 
   // ListTile
   static const ListTileThemeData listTileTheme = ListTileThemeData(
@@ -452,7 +452,7 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: Colors.blue, secondary: accent, background: grayBg),
+        primary: const Color(0xFF059669), secondary: accent, background: grayBg),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -560,7 +560,7 @@ class MyTheme {
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
-      primary: Colors.blue,
+      primary: const Color(0xFF059669),
       secondary: accent,
       background: Color(0xFF24252B),
     ),
@@ -1150,7 +1150,7 @@ Widget createDialogContent(String text) {
     spans.add(TextSpan(
       text: match.group(0) ?? '',
       style: const TextStyle(
-        color: Colors.blue,
+        color: MyTheme.accent,
         decoration: TextDecoration.underline,
       ),
       recognizer: TapGestureRecognizer()
@@ -1321,7 +1321,7 @@ Color? _msgboxColor(String type) {
   if (type.contains("error") || type == "re-input-password") {
     return Color(0xFFE04F5F);
   }
-  return Color(0xFF2C8CFF);
+  return Color(0xFF059669);
 }
 
 Widget msgboxIcon(String type) {
@@ -3778,7 +3778,7 @@ Widget loadPowered(BuildContext context) {
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
       onTap: () {
-        launchUrl(Uri.parse('https://rustdesk.com'));
+        launchUrl(Uri.parse('https://github.com/hauylong140217-afk/kendesk'));
       },
       child: Opacity(
           opacity: 0.5,
