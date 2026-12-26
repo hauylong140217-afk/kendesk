@@ -1,4 +1,4 @@
-﻿// This floating mouse widget simulates a physical mouse when connecting from mobile to desktop in touch mode.
+// This floating mouse widget simulates a physical mouse when connecting from mobile to desktop in touch mode.
 
 import 'dart:async';
 import 'dart:math';

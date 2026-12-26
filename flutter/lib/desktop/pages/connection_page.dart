@@ -1,4 +1,4 @@
-﻿// main window right pane
+// main window right pane
 
 import 'dart:async';
 import 'dart:convert';
