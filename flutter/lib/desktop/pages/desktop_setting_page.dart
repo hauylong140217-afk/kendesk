@@ -1028,7 +1028,7 @@ class _Safety extends StatefulWidget {
 class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  bool locked = bind.mainIsInstalled();
+  bool locked = false;
   final scrollController = ScrollController();
 
   @override
@@ -1045,8 +1045,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             preventMouseKeyBuilder(
               block: locked,
               child: Column(children: [
-                permissions(context),
                 password(context),
+                permissions(context),
                 _Card(title: '2FA', children: [tfa()]),
                 if (!isChangeIdDisabled())
                   _Card(title: 'ID', children: [changeId()]),
@@ -1306,155 +1306,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     return ChangeNotifierProvider.value(
         value: gFFI.serverModel,
         child: Consumer<ServerModel>(builder: ((context, model, child) {
-          List<String> passwordKeys = [
-            kUseTemporaryPassword,
-            kUsePermanentPassword,
-            kUseBothPasswords,
-          ];
-          List<String> passwordValues = [
-            translate('Use one-time password'),
-            translate('Use permanent password'),
-            translate('Use both passwords'),
-          ];
-          bool tmpEnabled = model.verificationMethod != kUsePermanentPassword;
-          bool permEnabled = model.verificationMethod != kUseTemporaryPassword;
-          String currentValue =
-              passwordValues[passwordKeys.indexOf(model.verificationMethod)];
-          List<Widget> radios = passwordValues
-              .map((value) => _Radio<String>(
-                    context,
-                    value: value,
-                    groupValue: currentValue,
-                    label: value,
-                    onChanged: locked
-                        ? null
-                        : ((value) async {
-                            callback() async {
-                              await model.setVerificationMethod(
-                                  passwordKeys[passwordValues.indexOf(value)]);
-                              await model.updatePasswordModel();
-                            }
-
-                            if (value ==
-                                    passwordValues[passwordKeys
-                                        .indexOf(kUsePermanentPassword)] &&
-                                (await bind.mainGetCommon(
-                                        key: "permanent-password-set")) !=
-                                    "true") {
-                              if (isChangePermanentPasswordDisabled()) {
-                                await callback();
-                                return;
-                              }
-                              setPasswordDialog(notEmptyCallback: callback);
-                            } else {
-                              await callback();
-                            }
-                          }),
-                  ))
-              .toList();
-
-          var onChanged = tmpEnabled && !locked
-              ? (value) {
-                  if (value != null) {
-                    () async {
-                      await model.setTemporaryPasswordLength(value.toString());
-                      await model.updatePasswordModel();
-                    }();
-                  }
-                }
-              : null;
-          List<Widget> lengthRadios = ['6', '8', '10']
-              .map((value) => GestureDetector(
-                    child: Row(
-                      children: [
-                        Radio(
-                            value: value,
-                            groupValue: model.temporaryPasswordLength,
-                            onChanged: onChanged),
-                        Text(
-                          value,
-                          style: TextStyle(
-                              color: disabledTextColor(
-                                  context, onChanged != null)),
-                        ),
-                      ],
-                    ).paddingOnly(right: 10),
-                    onTap: () => onChanged?.call(value),
-                  ))
-              .toList();
-
-          final isOptFixedNumOTP =
-              isOptionFixed(kOptionAllowNumericOneTimePassword);
-          final isNumOPTChangable = !isOptFixedNumOTP && tmpEnabled && !locked;
-          final numericOneTimePassword = GestureDetector(
-            child: InkWell(
-                child: Row(
-              children: [
-                Checkbox(
-                        value: model.allowNumericOneTimePassword,
-                        onChanged: isNumOPTChangable
-                            ? (bool? v) {
-                                model.switchAllowNumericOneTimePassword();
-                              }
-                            : null)
-                    .marginOnly(right: 5),
-                Expanded(
-                    child: Text(
-                  translate('Numeric one-time password'),
-                  style: TextStyle(
-                      color: disabledTextColor(context, isNumOPTChangable)),
-                ))
-              ],
-            )),
-            onTap: isNumOPTChangable
-                ? () => model.switchAllowNumericOneTimePassword()
-                : null,
-          ).marginOnly(left: _kContentHSubMargin - 5);
-
-          final modeKeys = <String>[
-            'password',
-            'click',
-            defaultOptionApproveMode
-          ];
-          final modeValues = [
-            translate('Accept sessions via password'),
-            translate('Accept sessions via click'),
-            translate('Accept sessions via both'),
-          ];
-          var modeInitialKey = model.approveMode;
-          if (!modeKeys.contains(modeInitialKey)) {
-            modeInitialKey = defaultOptionApproveMode;
-          }
-          final usePassword = model.approveMode != 'click';
-
-          final isApproveModeFixed = isOptionFixed(kOptionApproveMode);
-          return _Card(title: 'Password', children: [
-            ComboBox(
-              enabled: !locked && !isApproveModeFixed,
-              keys: modeKeys,
-              values: modeValues,
-              initialKey: modeInitialKey,
-              onChanged: (key) => model.setApproveMode(key),
-            ).marginOnly(left: _kContentHMargin),
-            if (usePassword) radios[0],
-            if (usePassword)
-              _SubLabeledWidget(
-                  context,
-                  'One-time password length',
-                  Row(
-                    children: [
-                      ...lengthRadios,
-                    ],
-                  ),
-                  enabled: tmpEnabled && !locked),
-            if (usePassword) numericOneTimePassword,
-            if (usePassword) radios[1],
-            if (usePassword && !isChangePermanentPasswordDisabled())
-              _SubButton('Set permanent password', setPasswordDialog,
-                  permEnabled && !locked),
-            // if (usePassword)
-            //   hide_cm(!locked).marginOnly(left: _kContentHSubMargin - 6),
-            if (usePassword) radios[2],
+          return _Card(title: 'Set Password', children: [
+            _KenDeskSetPasswordCard(model: model, enabled: !locked),
           ]);
         })));
   }
@@ -3454,3 +3307,419 @@ void changeSocks5Proxy() async {
 }
 
 //#endregion
+
+class _KenDeskSetPasswordCard extends StatefulWidget {
+  final ServerModel model;
+  final bool enabled;
+  const _KenDeskSetPasswordCard({
+    Key? key,
+    required this.model,
+    required this.enabled,
+  }) : super(key: key);
+
+  @override
+  State<_KenDeskSetPasswordCard> createState() =>
+      _KenDeskSetPasswordCardState();
+}
+
+class _KenDeskSetPasswordCardState extends State<_KenDeskSetPasswordCard> {
+  bool _usePassword = false;
+  bool _hasSavedPassword = false;
+  bool _isVi = false;
+  bool _obscurePass = true;
+  bool _obscureConfirm = true;
+  bool _saving = false;
+  String? _errorText;
+  String? _successText;
+  final TextEditingController _passCtrl = TextEditingController();
+  final TextEditingController _confirmCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadState();
+  }
+
+  Future<void> _loadState() async {
+    final lang = await bind.mainGetLocalOption(key: 'lang');
+    final permSet =
+        (await bind.mainGetCommon(key: 'permanent-password-set')) == 'true';
+    final isPassMode = widget.model.approveMode != 'click' && permSet;
+    if (!mounted) return;
+    setState(() {
+      _isVi = lang.toLowerCase().startsWith('vi');
+      _hasSavedPassword = permSet;
+      _usePassword = isPassMode;
+    });
+  }
+
+  @override
+  void dispose() {
+    _passCtrl.dispose();
+    _confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving || !widget.enabled) return;
+    setState(() {
+      _errorText = null;
+      _successText = null;
+    });
+
+    if (!_usePassword) {
+      setState(() => _saving = true);
+      try {
+        await widget.model.setApproveMode('click');
+        await bind.mainSetPermanentPasswordWithResult(password: '');
+        await widget.model.updatePasswordModel();
+        if (!mounted) return;
+        final msg = _isVi
+            ? 'Đã lưu: Không dùng mật khẩu (chờ bấm Accept)'
+            : 'Saved: No Password (wait for Accept)';
+        setState(() {
+          _hasSavedPassword = false;
+          _passCtrl.clear();
+          _confirmCtrl.clear();
+          _successText = msg;
+        });
+        showToast(msg);
+      } finally {
+        if (mounted) setState(() => _saving = false);
+      }
+      return;
+    }
+
+    final pass = _passCtrl.text;
+    final confirm = _confirmCtrl.text;
+    if (pass.isEmpty) {
+      setState(() {
+        _errorText = _isVi
+            ? 'Vui lòng nhập mật khẩu tùy chỉnh'
+            : 'Please enter a custom password';
+      });
+      return;
+    }
+    if (pass != confirm) {
+      setState(() {
+        _errorText = _isVi
+            ? 'Mật khẩu xác nhận không khớp'
+            : 'Passwords do not match';
+      });
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      final ok = await bind.mainSetPermanentPasswordWithResult(password: pass);
+      if (!ok) {
+        if (!mounted) return;
+        setState(() {
+          _errorText = _isVi
+              ? 'Không thể lưu mật khẩu, vui lòng thử lại'
+              : 'Failed to save password, please try again';
+        });
+        return;
+      }
+      await widget.model.setVerificationMethod(kUsePermanentPassword);
+      await widget.model.setApproveMode(defaultOptionApproveMode);
+      await widget.model.updatePasswordModel();
+      if (!mounted) return;
+      final msg = _isVi
+          ? 'Đã lưu mật khẩu tùy chỉnh thành công!'
+          : 'Custom password saved successfully!';
+      setState(() {
+        _hasSavedPassword = true;
+        _passCtrl.clear();
+        _confirmCtrl.clear();
+        _successText = msg;
+      });
+      showToast(msg);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Widget _buildOptionTile({
+    required bool selected,
+    required String title,
+    required String subtitle,
+    required VoidCallback? onTap,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = selected
+        ? const Color(0xFF059669)
+        : (isDark ? const Color(0xFF1F3B30) : const Color(0xFFD1FAE5));
+    final bgColor = selected
+        ? (isDark
+            ? const Color(0xFF064E3B).withOpacity(0.45)
+            : const Color(0xFFECFDF5))
+        : (isDark ? const Color(0xFF0D231B) : Colors.white);
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: borderColor,
+            width: selected ? 1.8 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Radio<bool>(
+              value: true,
+              groupValue: selected,
+              activeColor: const Color(0xFF059669),
+              onChanged: onTap == null ? null : (_) => onTap(),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : const Color(0xFF064E3B),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: isDark
+                          ? const Color(0xFFA7F3D0)
+                          : const Color(0xFF047857),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final statusBg = _hasSavedPassword
+        ? const Color(0xFF059669).withOpacity(0.14)
+        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9));
+    final statusColor = _hasSavedPassword
+        ? const Color(0xFF059669)
+        : (isDark ? Colors.white70 : const Color(0xFF475569));
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _kContentHMargin),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _hasSavedPassword
+                          ? Icons.lock_rounded
+                          : Icons.lock_open_rounded,
+                      size: 14,
+                      color: statusColor,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      _hasSavedPassword
+                          ? (_isVi
+                              ? 'Trạng thái: Đã đặt mật khẩu'
+                              : 'Status: Password enabled')
+                          : (_isVi
+                              ? 'Trạng thái: No Password'
+                              : 'Status: No Password'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: statusColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _buildOptionTile(
+            selected: !_usePassword,
+            title: 'No Password',
+            subtitle: _isVi
+                ? 'Không cần mật khẩu — chờ bạn bấm Accept khi có kết nối'
+                : 'Wait for Accept on incoming connections',
+            onTap: widget.enabled
+                ? () => setState(() {
+                      _usePassword = false;
+                      _errorText = null;
+                      _successText = null;
+                    })
+                : null,
+          ),
+          const SizedBox(height: 10),
+          _buildOptionTile(
+            selected: _usePassword,
+            title: 'Password',
+            subtitle: _isVi
+                ? 'Nhập mật khẩu tùy chỉnh của bạn để kết nối (hoặc bấm Accept)'
+                : 'Enter your custom password to connect (or click Accept)',
+            onTap: widget.enabled
+                ? () => setState(() {
+                      _usePassword = true;
+                      _errorText = null;
+                      _successText = null;
+                    })
+                : null,
+          ),
+          if (_usePassword) ...[
+            const SizedBox(height: 14),
+            Text(
+              _isVi ? 'Nhập mật khẩu tùy chỉnh:' : 'Enter custom password:',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: isDark ? Colors.white : const Color(0xFF064E3B),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _passCtrl,
+              enabled: widget.enabled,
+              obscureText: _obscurePass,
+              decoration: InputDecoration(
+                hintText: _isVi
+                    ? 'Nhập mật khẩu tùy chỉnh...'
+                    : 'Enter custom password...',
+                prefixIcon: const Icon(Icons.key_rounded,
+                    size: 18, color: Color(0xFF059669)),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePass ? Icons.visibility_off : Icons.visibility,
+                    size: 18,
+                  ),
+                  onPressed: () => setState(() => _obscurePass = !_obscurePass),
+                ),
+                contentPadding:
+                    const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ).workaroundFreezeLinuxMint(),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _confirmCtrl,
+              enabled: widget.enabled,
+              obscureText: _obscureConfirm,
+              onSubmitted: (_) => _save(),
+              decoration: InputDecoration(
+                hintText:
+                    _isVi ? 'Nhập lại mật khẩu...' : 'Confirm custom password...',
+                prefixIcon: const Icon(Icons.verified_user_outlined,
+                    size: 18, color: Color(0xFF059669)),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscureConfirm ? Icons.visibility_off : Icons.visibility,
+                    size: 18,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscureConfirm = !_obscureConfirm),
+                ),
+                contentPadding:
+                    const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ).workaroundFreezeLinuxMint(),
+          ],
+          if (_errorText != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _errorText!,
+              style: const TextStyle(
+                color: Colors.redAccent,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (_successText != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.check_circle_rounded,
+                    size: 16, color: Color(0xFF059669)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _successText!,
+                    style: const TextStyle(
+                      color: Color(0xFF059669),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 40,
+            child: ElevatedButton.icon(
+              onPressed: widget.enabled && !_saving ? _save : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF059669),
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              icon: _saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.save_rounded, size: 18),
+              label: Text(
+                _isVi ? 'Save (Lưu)' : 'Save',
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+        ],
+      ),
+    );
+  }
+}
