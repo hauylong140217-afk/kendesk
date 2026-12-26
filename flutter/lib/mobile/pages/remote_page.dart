@@ -508,13 +508,18 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
               ? null
               : FloatingActionButton(
                   mini: !keyboardIsVisible,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(
+                        color: Color(0xFF34D399), width: 1.5),
+                  ),
                   child: Icon(
                     (keyboardIsVisible || _showGestureHelp)
-                        ? Icons.expand_more
-                        : Icons.expand_less,
+                        ? Icons.expand_more_rounded
+                        : Icons.tune_rounded,
                     color: Colors.white,
                   ),
-                  backgroundColor: MyTheme.accent,
+                  backgroundColor: const Color(0xFF064E3B),
                   onPressed: () {
                     setState(() {
                       if (keyboardIsVisible) {
@@ -605,21 +610,57 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
 
   Widget getBottomAppBar() {
     final ffiModel = Provider.of<FfiModel>(context);
-    return BottomAppBar(
-      elevation: 10,
-      color: MyTheme.accent,
-      child: Row(
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              Color(0xEE022C22),
+              Color(0xEE064E3B),
+              Color(0xEE047857),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: const Color(0xFF34D399).withOpacity(0.55),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.38),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
         mainAxisSize: MainAxisSize.max,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
           Row(
               children: <Widget>[
-                    IconButton(
-                      color: Colors.white,
-                      icon: Icon(Icons.clear),
-                      onPressed: () {
-                        clientClose(sessionId, gFFI);
-                      },
+                    Container(
+                      margin: const EdgeInsets.only(right: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDC2626).withOpacity(0.88),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: IconButton(
+                        constraints: const BoxConstraints(
+                            minWidth: 38, minHeight: 38),
+                        padding: const EdgeInsets.all(6),
+                        color: Colors.white,
+                        icon: const Icon(Icons.power_settings_new_rounded,
+                            size: 20),
+                        onPressed: () {
+                          clientClose(sessionId, gFFI);
+                        },
+                      ),
                     ),
                     if (bind.mainGetBuildinOption(
                             key: kOptionHideToolbarDisplaySettings) !=
@@ -695,8 +736,8 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                     ),
                   ]),
           Obx(() => IconButton(
-                color: Colors.white,
-                icon: Icon(Icons.expand_more),
+                color: const Color(0xFFA7F3D0),
+                icon: const Icon(Icons.keyboard_arrow_down_rounded),
                 onPressed: gFFI.ffiModel.waitForFirstImage.isTrue
                     ? null
                     : () {
@@ -704,6 +745,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                       },
               )),
         ],
+      ),
       ),
     );
   }

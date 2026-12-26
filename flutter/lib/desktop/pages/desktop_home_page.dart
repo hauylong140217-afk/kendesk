@@ -66,7 +66,18 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         '/v',
         'KenDesk',
       ]);
-      _startWithWindows.value = res.exitCode == 0;
+      final enabled = res.exitCode == 0;
+      _startWithWindows.value = enabled;
+      if (enabled) {
+        // Ensure KenDesk tray icon is active in the Windows overflow tray (^)
+        try {
+          await Process.start(
+            Platform.resolvedExecutable,
+            ['--tray'],
+            mode: ProcessStartMode.detached,
+          );
+        } catch (_) {}
+      }
     } catch (_) {
       _startWithWindows.value = false;
     }
@@ -89,6 +100,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           '"$exePath" --tray',
           '/f',
         ]);
+        // Immediately show KenDesk icon in Windows System Tray (^)
+        await Process.start(
+          exePath,
+          ['--tray'],
+          mode: ProcessStartMode.detached,
+        );
       } else {
         await Process.run('reg', [
           'delete',
