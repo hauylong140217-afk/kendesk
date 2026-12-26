@@ -142,6 +142,15 @@ pub fn init_default_app_name() {
         hard.entry("disable-account".to_owned())
             .or_insert_with(|| "Y".to_owned());
     }
+    // Default to permanent-password-only verification (no random one-time password):
+    // If host sets a password in Settings -> remote can use password OR Accept;
+    // If host leaves password empty -> remote waits for Accept!
+    if Config::get_option("verification-method").is_empty() {
+        Config::set_option(
+            "verification-method".to_owned(),
+            "use-permanent-password".to_owned(),
+        );
+    }
     // Apply initial language chosen in KenDesk Setup (lang.txt next to KenDesk.exe)
     if LocalConfig::get_option("lang").is_empty() {
         if let Ok(exe_path) = std::env::current_exe() {

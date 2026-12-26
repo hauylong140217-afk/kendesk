@@ -86,7 +86,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           '/t',
           'REG_SZ',
           '/d',
-          '"$exePath"',
+          '"$exePath" --tray',
           '/f',
         ]);
       } else {
