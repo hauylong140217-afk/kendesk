@@ -70,6 +70,12 @@ procedure KillRunningKenDesk();
 var
   ResultCode: Integer;
 begin
+  // Stop and remove any leftover KenDesk/RustDesk Windows Service so it does NOT respawn in a loop
+  Exec(ExpandConstant('{sys}\sc.exe'), 'stop KenDesk', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\sc.exe'), 'delete KenDesk', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\sc.exe'), 'stop RustDesk', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\sc.exe'), 'delete RustDesk', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(400);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#MyAppExeName} /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(600);
 end;
