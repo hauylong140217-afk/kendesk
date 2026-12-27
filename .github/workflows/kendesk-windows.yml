@@ -13,10 +13,15 @@ on:
         required: false
         default: true
       skip_msi:
-        description: 'Skip MSI installer build to save 3-4 minutes (still builds Setup EXE + Portable EXE)'
+        description: 'Skip MSI installer build (still builds Setup EXE + Portable EXE)'
         type: boolean
         required: false
         default: true
+      rebuild_deps:
+        description: 'Rebuild flutter-rust-bridge & WindowInjection.dll from scratch (only needed if flutter_ffi.rs changed)'
+        type: boolean
+        required: false
+        default: false
 
 env:
   SCITER_RUST_VERSION: "1.75"
@@ -28,11 +33,13 @@ env:
 
 jobs:
   generate-bridge:
+    if: inputs.rebuild_deps == true
     uses: ./.github/workflows/bridge.yml
     with:
       use-cache: true
 
   build-RustDeskTempTopMostWindow:
+    if: inputs.rebuild_deps == true
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     with:
       upload-artifact: true
@@ -42,8 +49,12 @@ jobs:
       target_version: Windows10
 
   build-kendesk-windows-x64:
-    name: KenDesk Windows x64 (.exe & .msi)
+    name: KenDesk Windows x64 (.exe)
     needs: [build-RustDeskTempTopMostWindow, generate-bridge]
+    if: >-
+      always() &&
+      (needs.generate-bridge.result == 'success' || needs.generate-bridge.result == 'skipped') &&
+      (needs.build-RustDeskTempTopMostWindow.result == 'success' || needs.build-RustDeskTempTopMostWindow.result == 'skipped')
     runs-on: windows-2022
     permissions:
       contents: write
@@ -61,11 +72,17 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Restore bridge files
+      - name: Restore bridge files (from job artifact)
+        if: inputs.rebuild_deps == true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: bridge-artifact
           path: ./
+
+      - name: Restore prebuilt bridge files (instant, skips 5-min bridge job)
+        if: inputs.rebuild_deps != true
+        run: |
+          Copy-Item -Path ".github\prebuilt\bridge\*" -Destination ".\" -Recurse -Force
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
@@ -80,7 +97,7 @@ jobs:
           shared-key: "kendesk-win-x64"
           cache-on-failure: true
 
-      - name: Cache compiled Rust core DLLs (enables ~6 min fast UI-only rebuilds)
+      - name: Cache compiled Rust core DLLs (enables ~4-5 min fast UI-only rebuilds)
         id: rust-dlls
         uses: actions/cache@v4
         with:
@@ -106,12 +123,22 @@ jobs:
           restore-keys: |
             kendesk-pub-win-
 
+      - name: Cache RustDesk custom Flutter engine zip
+        id: engine-cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/windows-x64-release.zip
+          key: kendesk-flutter-engine-win-x64-ec8cabf3
+
       - name: Replace engine with rustdesk custom flutter engine
         run: |
           flutter precache --windows
-          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
-          if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
-          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release -Force
+          New-Item -ItemType Directory -Path .cache -Force | Out-Null
+          if (-not (Test-Path ".cache/windows-x64-release.zip")) {
+            Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile .cache/windows-x64-release.zip
+            if ((Get-FileHash .cache/windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
+          }
+          Expand-Archive -Path .cache/windows-x64-release.zip -DestinationPath windows-x64-release -Force
           $engineTarget = Join-Path $env:FLUTTER_ROOT "bin\cache\artifacts\engine\windows-x64-release"
           Copy-Item -Path "windows-x64-release\*" -Destination $engineTarget -Recurse -Force
 
@@ -205,11 +232,17 @@ jobs:
             cp "$runner_res" ./libs/portable/Runner.res
           fi
 
-      - name: Download RustDeskTempTopMostWindow artifacts
+      - name: Download RustDeskTempTopMostWindow artifacts (from job artifact)
+        if: inputs.rebuild_deps == true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: topmostwindow-artifacts-x64
           path: "./rustdesk"
+
+      - name: Restore prebuilt WindowInjection.dll (instant, skips 3-min C++ job)
+        if: inputs.rebuild_deps != true
+        run: |
+          Copy-Item -Path ".github\prebuilt\topmost\WindowInjection.dll" -Destination ".\rustdesk\WindowInjection.dll" -Force
 
       - name: Build KenDesk portable/installer EXE
         shell: bash
