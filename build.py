@@ -935,10 +935,11 @@ def main():
     res_dir = 'resources'
     external_resources(flutter, args, res_dir)
     if windows:
-        # build virtual display dynamic library
-        os.chdir('libs/virtual_display/dylib')
-        system2('cargo build --locked --release')
-        os.chdir('../../..')
+        if not skip_cargo:
+            # build virtual display dynamic library
+            os.chdir('libs/virtual_display/dylib')
+            system2('cargo build --locked --release')
+            os.chdir('../../..')
 
         if flutter:
             build_flutter_windows(version, features, args.skip_portable_pack)
