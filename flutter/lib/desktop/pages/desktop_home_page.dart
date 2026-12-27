@@ -97,7 +97,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           '/t',
           'REG_SZ',
           '/d',
-          '"$exePath" --tray',
+          '"$exePath" --autostart',
           '/f',
         ]);
         // Immediately show KenDesk icon in Windows System Tray (^)

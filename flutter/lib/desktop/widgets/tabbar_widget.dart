@@ -570,6 +570,7 @@ class _DesktopTabState extends State<DesktopTab>
             },
           );
           if (shouldQuit == true) {
+            bind.mainOnMainWindowClose();
             try {
               final exeName = Platform.resolvedExecutable
                   .split(Platform.pathSeparator)

@@ -289,7 +289,9 @@ class _ConnectionPageState extends State<ConnectionPage>
   @override
   void onWindowClose() {
     super.onWindowClose();
-    bind.mainOnMainWindowClose();
+    // Do NOT call bind.mainOnMainWindowClose() here because when "Start with Windows"
+    // is enabled we hide to tray and must keep the built-in server alive & online.
+    // tabbar_widget.dart calls bind.mainOnMainWindowClose() only on full Quit.
   }
 
   void onFocusChanged() {

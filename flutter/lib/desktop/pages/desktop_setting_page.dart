@@ -3781,7 +3781,7 @@ class _KenDeskWindowsCardState extends State<_KenDeskWindowsCard> {
           '/t',
           'REG_SZ',
           '/d',
-          '"$exePath" --tray',
+          '"$exePath" --autostart',
           '/f',
         ]);
         await start_service(true);
