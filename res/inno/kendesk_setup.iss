@@ -1,6 +1,6 @@
-; KenDesk Windows Setup Installer (Inno Setup 6)
-; Prompts for English or Vietnamese, configures KenDesk language automatically,
-; installs to C:\Program Files\KenDesk, and enables background System Tray startup.
+﻿; KenDesk Windows Setup Installer (Inno Setup 6)
+; Prompts for English or Vietnamese, asks Install (Clean) vs Update,
+; auto-kills running KenDesk.exe via taskkill, and configures KenDesk language.
 
 #define MyAppName "KenDesk"
 #define MyAppVersion "1.5.5"
@@ -26,6 +26,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 ShowLanguageDialog=yes
 UsePreviousLanguage=no
+CloseApplications=no
 
 [Languages]
 Name: "vietnamese"; MessagesFile: "Vietnamese.isl"
@@ -41,7 +42,13 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "autostart"; Description: "{cm:RunAtStartup}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\..\rustdesk\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Always update KenDesk.exe and Flutter UI data in both Install and Update modes
+Source: "..\..\rustdesk\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\rustdesk\data\*"; DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Install (Clean): copy all remaining files fresh after wiping the old folder
+Source: "..\..\rustdesk\*"; Excludes: "{#MyAppExeName},data\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: IsCleanInstall
+; Update: only add new/missing files, keep existing files intact
+Source: "..\..\rustdesk\*"; Excludes: "{#MyAppExeName},data\*"; DestDir: "{app}"; Flags: onlyifdoesntexist recursesubdirs createallsubdirs; Check: IsUpdateMode
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -56,11 +63,84 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchKenDesk}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+var
+  ModePage: TInputOptionWizardPage;
+
+procedure KillRunningKenDesk();
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#MyAppExeName} /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(600);
+end;
+
+procedure InitializeWizard();
+var
+  TitleText, SubTitleText, DescText, InstallText, UpdateText: String;
+begin
+  if ActiveLanguage = 'vietnamese' then
+  begin
+    TitleText := 'Chọn chế độ cài đặt (Install / Update)';
+    SubTitleText := 'Bạn muốn cài mới hoàn toàn hay chỉ cập nhật KenDesk?';
+    DescText := 'Trình cài đặt sẽ tự động tắt KenDesk đang chạy nền trước khi cài đặt/cập nhật.';
+    InstallText := 'Install (Cài mới) — Xóa sạch các file cũ trong thư mục rồi cài mới toàn bộ';
+    UpdateText := 'Update (Cập nhật) — Chỉ cập nhật KenDesk.exe và thêm file mới (giữ file cũ)';
+  end
+  else
+  begin
+    TitleText := 'Select Setup Mode (Install / Update)';
+    SubTitleText := 'Do you want a clean install or a quick update?';
+    DescText := 'Setup will automatically close any running KenDesk background process before continuing.';
+    InstallText := 'Install — Delete old files in the folder first and install all fresh files';
+    UpdateText := 'Update — Update KenDesk.exe and add missing files only';
+  end;
+
+  ModePage := CreateInputOptionPage(wpWelcome, TitleText, SubTitleText, DescText, True, False);
+  ModePage.Add(InstallText);
+  ModePage.Add(UpdateText);
+
+  if FileExists(ExpandConstant('{autopf}\{#MyAppName}\{#MyAppExeName}')) then
+    ModePage.SelectedValueIndex := 1
+  else
+    ModePage.SelectedValueIndex := 0;
+end;
+
+function IsCleanInstall(): Boolean;
+begin
+  Result := (ModePage = nil) or (ModePage.SelectedValueIndex = 0);
+end;
+
+function IsUpdateMode(): Boolean;
+begin
+  Result := (ModePage <> nil) and (ModePage.SelectedValueIndex = 1);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  KillRunningKenDesk();
+  Result := '';
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  KillRunningKenDesk();
+  Result := True;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   LangCode: String;
   LangFile: String;
 begin
+  if CurStep = ssInstall then
+  begin
+    KillRunningKenDesk();
+    if IsCleanInstall() and DirExists(ExpandConstant('{app}')) then
+    begin
+      DelTree(ExpandConstant('{app}'), False, True, True);
+    end;
+  end;
+
   if CurStep = ssPostInstall then
   begin
     if ActiveLanguage = 'vietnamese' then
