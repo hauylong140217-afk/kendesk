@@ -415,6 +415,7 @@ class _GeneralState extends State<_General> {
     return ListView(
       controller: scrollController,
       children: [
+        if (isWindows) const _KenDeskWindowsCard(),
         if (!isWeb) service(),
         theme(),
         _Card(title: 'Language', children: [language()]),
@@ -3720,6 +3721,147 @@ class _KenDeskSetPasswordCardState extends State<_KenDeskSetPasswordCard> {
           const SizedBox(height: 4),
         ],
       ),
+    );
+  }
+}
+
+class _KenDeskWindowsCard extends StatefulWidget {
+  const _KenDeskWindowsCard({Key? key}) : super(key: key);
+
+  @override
+  State<_KenDeskWindowsCard> createState() => _KenDeskWindowsCardState();
+}
+
+class _KenDeskWindowsCardState extends State<_KenDeskWindowsCard> {
+  bool _startWithWindows = false;
+  bool _isVi = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final lang = bind.mainGetLocalOption(key: 'lang');
+    bool enabled = false;
+    try {
+      final res = await Process.run('reg', [
+        'query',
+        r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run',
+        '/v',
+        'KenDesk',
+      ]);
+      enabled = res.exitCode == 0;
+    } catch (_) {
+      enabled = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _isVi = lang.toLowerCase().startsWith('vi');
+      _startWithWindows = enabled;
+    });
+  }
+
+  Future<void> _toggle(bool enabled) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _startWithWindows = enabled;
+    });
+    try {
+      if (enabled) {
+        final exePath = Platform.resolvedExecutable;
+        await Process.run('reg', [
+          'add',
+          r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run',
+          '/v',
+          'KenDesk',
+          '/t',
+          'REG_SZ',
+          '/d',
+          '"$exePath" --tray',
+          '/f',
+        ]);
+        await start_service(true);
+        try {
+          await Process.start(
+            exePath,
+            ['--tray'],
+            mode: ProcessStartMode.detached,
+          );
+        } catch (_) {}
+        showToast(_isVi
+            ? 'Đã bật Khởi động cùng Windows (chạy nền dưới khay hệ thống)'
+            : 'Start with Windows enabled (runs in system tray)');
+      } else {
+        await Process.run('reg', [
+          'delete',
+          r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run',
+          '/v',
+          'KenDesk',
+          '/f',
+        ]);
+        showToast(_isVi
+            ? 'Đã tắt Khởi động cùng Windows'
+            : 'Start with Windows disabled');
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return _Card(
+      title: 'Windows',
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _kContentHMargin),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF064E3B).withOpacity(0.35)
+                  : const Color(0xFFECFDF5),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF1F3B30)
+                    : const Color(0xFFA7F3D0),
+              ),
+            ),
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              activeColor: const Color(0xFF059669),
+              value: _startWithWindows,
+              onChanged: _busy ? null : _toggle,
+              title: Text(
+                _isVi ? 'Khởi động cùng Windows' : 'Start with Windows',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? Colors.white : const Color(0xFF064E3B),
+                ),
+              ),
+              subtitle: Text(
+                _isVi
+                    ? 'Tự chạy nền dưới khay hệ thống (^). Khi tắt, đóng cửa sổ sẽ hỏi tắt hoàn toàn.'
+                    : 'Run in system tray (^). When off, closing the window asks to quit completely.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: isDark
+                      ? const Color(0xFFA7F3D0)
+                      : const Color(0xFF047857),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

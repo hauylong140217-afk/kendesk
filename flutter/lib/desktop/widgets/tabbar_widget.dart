@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -481,6 +482,109 @@ class _DesktopTabState extends State<DesktopTab>
 
     // hide window on close
     if (isMainWindow) {
+      if (isWindows) {
+        bool startWithWindows = false;
+        try {
+          final res = Process.runSync('reg', [
+            'query',
+            r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run',
+            '/v',
+            'KenDesk',
+          ]);
+          startWithWindows = res.exitCode == 0;
+        } catch (_) {
+          startWithWindows = false;
+        }
+
+        if (startWithWindows) {
+          // Keep running in background tray when "Start with Windows" is enabled
+          try {
+            await Process.start(
+              Platform.resolvedExecutable,
+              ['--tray'],
+              mode: ProcessStartMode.detached,
+            );
+          } catch (_) {}
+          if (rustDeskWinManager.getActiveWindows().contains(kMainWindowId)) {
+            await rustDeskWinManager.unregisterActiveWindow(kMainWindowId);
+          }
+          await mainWindowClose();
+          super.onWindowClose();
+          return;
+        } else {
+          // "Start with Windows" is OFF: ask user whether to quit app & background service
+          final isVi =
+              bind.mainGetLocalOption(key: 'lang').toLowerCase().startsWith('vi');
+          final shouldQuit = await showDialog<bool>(
+            context: context,
+            barrierDismissible: true,
+            builder: (ctx) {
+              final isDark = Theme.of(ctx).brightness == Brightness.dark;
+              return AlertDialog(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                title: Row(
+                  children: [
+                    const Icon(Icons.power_settings_new_rounded,
+                        color: Color(0xFF059669), size: 24),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        isVi ? 'Tắt ứng dụng KenDesk?' : 'Quit KenDesk?',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                content: Text(
+                  isVi
+                      ? 'Bạn có muốn tắt KenDesk không?\nỨng dụng và tiến trình chạy nền sẽ tắt hoàn toàn.'
+                      : 'Do you want to quit KenDesk?\nThe app and background service will close completely.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: isDark ? Colors.white70 : const Color(0xFF334155),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: Text(isVi ? 'Hủy' : 'Cancel'),
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF059669),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: Text(isVi ? 'Tắt ứng dụng' : 'Quit'),
+                  ),
+                ],
+              );
+            },
+          );
+          if (shouldQuit == true) {
+            try {
+              final exeName = Platform.resolvedExecutable
+                  .split(Platform.pathSeparator)
+                  .last;
+              await Process.start(
+                'taskkill',
+                ['/F', '/IM', exeName, '/T'],
+                mode: ProcessStartMode.detached,
+              );
+            } catch (_) {}
+            exit(0);
+          }
+          return;
+        }
+      }
       if (rustDeskWinManager.getActiveWindows().contains(kMainWindowId)) {
         await rustDeskWinManager.unregisterActiveWindow(kMainWindowId);
       }

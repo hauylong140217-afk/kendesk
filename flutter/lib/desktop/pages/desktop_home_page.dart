@@ -248,11 +248,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: Colors.white24),
               ),
-              child: Theme(
-                data: Theme.of(context).copyWith(
-                  textTheme: Theme.of(context)
-                      .textTheme
-                      .apply(bodyColor: Colors.white, displayColor: Colors.white),
+              child: DefaultTextStyle.merge(
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
                 ),
                 child: const OnlineStatusWidget(),
               ),
@@ -538,41 +537,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                             ),
                           ],
                         ),
-                      ),
-                    const SizedBox(height: 12),
-                    if (isWindows)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.white.withOpacity(0.04)
-                              : const Color(0xFFF0FDF4),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isDark
-                                ? Colors.white12
-                                : const Color(0xFFBBF7D0),
-                          ),
-                        ),
-                        child: Obx(() => CheckboxListTile(
-                              contentPadding: EdgeInsets.zero,
-                              dense: true,
-                              controlAffinity: ListTileControlAffinity.leading,
-                              activeColor: const Color(0xFF059669),
-                              value: _startWithWindows.value,
-                              onChanged: (v) =>
-                                  _toggleStartWithWindows(v ?? false),
-                              title: Text(
-                                _t('Start with Windows',
-                                    'Khởi động cùng Windows'),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: titleColor,
-                                ),
-                              ),
-                            )),
                       ),
                     const SizedBox(height: 12),
                     FutureBuilder<Widget>(
@@ -1353,6 +1317,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   void initState() {
     super.initState();
+    if (isWindows) {
+      start_service(true);
+    }
     _loadStartWithWindows();
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
       await gFFI.serverModel.fetchID();

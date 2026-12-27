@@ -290,23 +290,6 @@ class _ConnectionPageState extends State<ConnectionPage>
   void onWindowClose() {
     super.onWindowClose();
     bind.mainOnMainWindowClose();
-    if (isWindows) {
-      // Keep running in background tray ONLY if "Start with Windows" is enabled;
-      // otherwise exit completely when closing the window.
-      try {
-        final res = Process.runSync('reg', [
-          'query',
-          r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run',
-          '/v',
-          'KenDesk',
-        ]);
-        if (res.exitCode != 0) {
-          exit(0);
-        }
-      } catch (_) {
-        exit(0);
-      }
-    }
   }
 
   void onFocusChanged() {
