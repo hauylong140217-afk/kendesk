@@ -1,6 +1,6 @@
 ﻿; KenDesk Windows Setup Installer (Inno Setup 6)
-; Prompts for English or Vietnamese, asks Install (Clean) vs Update,
-; auto-kills running KenDesk.exe via taskkill, and configures KenDesk language.
+; Installs to %LocalAppData%\KenDesk (standalone user mode — avoids RustDesk Windows Service conflicts),
+; prompts for English/Vietnamese and Install/Update mode, and cleans up any old Program Files / Service install.
 
 #define MyAppName "KenDesk"
 #define MyAppVersion "1.5.5"
@@ -12,7 +12,7 @@ AppId={{8D6E4A2F-5C91-4B3E-9E12-7A4F2B6C91D0}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\{#MyAppName}
+DefaultDirName={localappdata}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 OutputDir=..\..\SignOutput
@@ -60,7 +60,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KenDesk"; ValueData: """{app}\{#MyAppExeName}"" --tray"; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchKenDesk}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchKenDesk}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 var
@@ -70,14 +70,19 @@ procedure KillRunningKenDesk();
 var
   ResultCode: Integer;
 begin
-  // Stop and remove any leftover KenDesk/RustDesk Windows Service so it does NOT respawn in a loop
+  // Stop and remove any leftover KenDesk/RustDesk Windows Service so it NEVER respawns in a loop
   Exec(ExpandConstant('{sys}\sc.exe'), 'stop KenDesk', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\sc.exe'), 'delete KenDesk', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\sc.exe'), 'stop RustDesk', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\sc.exe'), 'delete RustDesk', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  // Remove legacy Program Files uninstall registry key that triggers RustDesk Service mode
+  RegDeleteKeyIncludingSubkeys(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\KenDesk');
   Sleep(400);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#MyAppExeName} /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(600);
+  // Remove legacy C:\Program Files\KenDesk folder so Rust is_installed() stays false (clean standalone mode)
+  if DirExists(ExpandConstant('{pf}\{#MyAppName}')) then
+    DelTree(ExpandConstant('{pf}\{#MyAppName}'), True, True, True);
 end;
 
 procedure InitializeWizard();
@@ -88,7 +93,7 @@ begin
   begin
     TitleText := 'Chọn chế độ cài đặt (Install / Update)';
     SubTitleText := 'Bạn muốn cài mới hoàn toàn hay chỉ cập nhật KenDesk?';
-    DescText := 'Trình cài đặt sẽ tự động tắt KenDesk đang chạy nền trước khi cài đặt/cập nhật.';
+    DescText := 'Trình cài đặt sẽ tự động tắt KenDesk đang chạy nền và gỡ dịch vụ cũ trước khi cài đặt.';
     InstallText := 'Install (Cài mới) — Xóa sạch các file cũ trong thư mục rồi cài mới toàn bộ';
     UpdateText := 'Update (Cập nhật) — Chỉ cập nhật KenDesk.exe và thêm file mới (giữ file cũ)';
   end
@@ -96,7 +101,7 @@ begin
   begin
     TitleText := 'Select Setup Mode (Install / Update)';
     SubTitleText := 'Do you want a clean install or a quick update?';
-    DescText := 'Setup will automatically close any running KenDesk background process before continuing.';
+    DescText := 'Setup will automatically stop any running KenDesk process and legacy service before continuing.';
     InstallText := 'Install — Delete old files in the folder first and install all fresh files';
     UpdateText := 'Update — Update KenDesk.exe and add missing files only';
   end;
@@ -105,7 +110,7 @@ begin
   ModePage.Add(InstallText);
   ModePage.Add(UpdateText);
 
-  if FileExists(ExpandConstant('{autopf}\{#MyAppName}\{#MyAppExeName}')) then
+  if FileExists(ExpandConstant('{localappdata}\{#MyAppName}\{#MyAppExeName}')) then
     ModePage.SelectedValueIndex := 1
   else
     ModePage.SelectedValueIndex := 0;
