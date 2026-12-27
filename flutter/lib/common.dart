@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:back_button_interceptor/back_button_interceptor.dart';
@@ -2870,6 +2871,21 @@ Future<void> onActiveWindowChanged() async {
   print(
       "[MultiWindowHandler] active window changed: ${rustDeskWinManager.getActiveWindows()}");
   if (rustDeskWinManager.getActiveWindows().isEmpty) {
+    if (isWindows) {
+      // If "Start with Windows" is enabled, never auto-exit the main process
+      // when all windows are hidden so the background server stays online like AnyDesk.
+      try {
+        final res = Process.runSync('reg', [
+          'query',
+          r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run',
+          '/v',
+          'KenDesk',
+        ]);
+        if (res.exitCode == 0) {
+          return;
+        }
+      } catch (_) {}
+    }
     // close all sub windows
     try {
       if (isLinux) {

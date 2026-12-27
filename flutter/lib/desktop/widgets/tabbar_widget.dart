@@ -497,7 +497,8 @@ class _DesktopTabState extends State<DesktopTab>
         }
 
         if (startWithWindows) {
-          // Keep running in background tray when "Start with Windows" is enabled
+          // Keep running in background tray like AnyDesk: hide window WITHOUT
+          // unregistering kMainWindowId (which would trigger onActiveWindowChanged -> windowManager.close()).
           try {
             await Process.start(
               Platform.resolvedExecutable,
@@ -505,9 +506,6 @@ class _DesktopTabState extends State<DesktopTab>
               mode: ProcessStartMode.detached,
             );
           } catch (_) {}
-          if (rustDeskWinManager.getActiveWindows().contains(kMainWindowId)) {
-            await rustDeskWinManager.unregisterActiveWindow(kMainWindowId);
-          }
           await mainWindowClose();
           super.onWindowClose();
           return;

@@ -162,6 +162,9 @@ void runMainApp(bool startService) async {
         handledByUniLinks ||
         handleUriLink(cmdArgs: kBootArgs)) {
       windowManager.hide();
+      if (kBootArgs.contains('--autostart')) {
+        rustDeskWinManager.registerActiveWindow(kWindowMainId);
+      }
     } else {
       windowManager.show();
       windowManager.focus();
