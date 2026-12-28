@@ -134,6 +134,12 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
       gFFI.dialogManager
           .showLoading(translate('Connecting...'), onCancel: closeConnection);
+      if (!bind.sessionGetToggleOptionSync(
+          sessionId: sessionId, arg: 'show-remote-cursor')) {
+        bind.sessionToggleOption(
+            sessionId: sessionId, value: 'show-remote-cursor');
+      }
+      ShowRemoteCursorState.find(widget.id).value = true;
     });
     WakelockManager.enable(_uniqueKey);
     _physicalFocusNode.requestFocus();
@@ -1318,7 +1324,20 @@ class CursorPaint extends StatelessWidget {
       hoty = preForbiddenCursor.image!.height / 2;
     }
     if (image == null) {
-      return Offstage();
+      if (m.x < -5000 || m.y < -5000) {
+        return const Offstage();
+      }
+      final adjust = c.getAdjustY();
+      final px = m.x * s + c.x;
+      final py = m.y * s + c.y + adjust;
+      final displayScale = s.clamp(0.55, 2.0).toDouble();
+      return CustomPaint(
+        painter: _KenDeskMobileCursorPainter(
+          x: px,
+          y: py,
+          scale: displayScale,
+        ),
+      );
     }
 
     final minSize = 12.0;
@@ -1337,6 +1356,56 @@ class CursorPaint extends StatelessWidget {
           y: (m.y - hoty) * factor + (c.y + adjust) / s2,
           scale: s2),
     );
+  }
+}
+
+class _KenDeskMobileCursorPainter extends CustomPainter {
+  final double x;
+  final double y;
+  final double scale;
+
+  _KenDeskMobileCursorPainter({
+    required this.x,
+    required this.y,
+    required this.scale,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(x, y);
+    canvas.scale(scale);
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(0, 20)
+      ..lineTo(5.2, 15.6)
+      ..lineTo(9.2, 23.5)
+      ..lineTo(12.2, 22.0)
+      ..lineTo(8.2, 14.2)
+      ..lineTo(14.5, 14.2)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFF064E3B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _KenDeskMobileCursorPainter oldDelegate) {
+    return oldDelegate.x != x ||
+        oldDelegate.y != y ||
+        oldDelegate.scale != scale;
   }
 }
 
