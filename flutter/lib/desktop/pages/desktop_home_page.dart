@@ -1063,7 +1063,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           closeButton: true,
           help: isToUpdate ? 'Changelog' : null,
           link: isToUpdate
-              ? 'https://github.com/rustdesk/rustdesk/releases/tag/${bind.mainGetNewVersion()}'
+              ? 'https://github.com/hauylong140217-afk/kendesk/releases'
               : null);
     }
     if (systemError.isNotEmpty) {
@@ -1151,21 +1151,21 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
               help: 'Help',
               link: currentIsWayland
-                  ? 'https://rustdesk.com/docs/en/client/linux/#x11-required'
-                  : 'https://rustdesk.com/docs/en/client/linux/#login-screen'));
+                  ? 'https://github.com/hauylong140217-afk/kendesk'
+                  : 'https://github.com/hauylong140217-afk/kendesk'));
         }
       } else if (bind.mainCurrentIsWayland()) {
         LinuxCards.add(buildInstallCard(
             "Warning", "wayland_experiment_tip", "", () async {},
             marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
             help: 'Help',
-            link: 'https://rustdesk.com/docs/en/client/linux/#x11-required'));
+            link: 'https://github.com/hauylong140217-afk/kendesk'));
       } else if (bind.mainIsLoginWayland()) {
         LinuxCards.add(buildInstallCard("Warning",
             "Login screen using Wayland is not supported", "", () async {},
             marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
             help: 'Help',
-            link: 'https://rustdesk.com/docs/en/client/linux/#login-screen'));
+            link: 'https://github.com/hauylong140217-afk/kendesk'));
       }
       if (LinuxCards.isNotEmpty) {
         return Column(
