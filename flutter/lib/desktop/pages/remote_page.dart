@@ -202,10 +202,19 @@ class _RemotePageState extends State<RemotePage>
     _ffi.dialogManager.loadMobileActionsOverlayVisible();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Session option should be set after models.dart/FFI.start
-      _showRemoteCursor.value = bind.sessionGetToggleOptionSync(
-          sessionId: sessionId, arg: 'show-remote-cursor');
-      _zoomCursor.value = bind.sessionGetToggleOptionSync(
-          sessionId: sessionId, arg: kOptionZoomCursor);
+      // Enable AnyDesk-style remote cursor & proportional cursor scaling by default
+      if (!bind.sessionGetToggleOptionSync(
+          sessionId: sessionId, arg: 'show-remote-cursor')) {
+        bind.sessionToggleOption(
+            sessionId: sessionId, value: 'show-remote-cursor');
+      }
+      if (!bind.sessionGetToggleOptionSync(
+          sessionId: sessionId, arg: kOptionZoomCursor)) {
+        bind.sessionToggleOption(
+            sessionId: sessionId, value: kOptionZoomCursor);
+      }
+      _showRemoteCursor.value = true;
+      _zoomCursor.value = true;
     });
     DesktopMultiWindow.addListener(this);
     // if (!_isCustomCursorInited) {
@@ -996,13 +1005,14 @@ class _RemotePageState extends State<RemotePage>
     ];
 
     if (!_ffi.canvasModel.cursorEmbedded) {
-      paints
-          .add(Obx(() => _showRemoteCursor.isFalse || _remoteCursorMoved.isFalse
-              ? Offstage()
-              : CursorPaint(
-                  id: widget.id,
-                  zoomCursor: _zoomCursor,
-                )));
+      paints.add(Obx(() => _showRemoteCursor.isFalse
+          ? const Offstage()
+          : IgnorePointer(
+              child: CursorPaint(
+                id: widget.id,
+                zoomCursor: _zoomCursor,
+              ),
+            )));
     }
     paints.add(
       Positioned(
@@ -1465,6 +1475,9 @@ class CursorPaint extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = Provider.of<CursorModel>(context);
     final c = Provider.of<CanvasModel>(context);
+    if (m.x < -5000 || m.y < -5000) {
+      return const SizedBox.shrink();
+    }
     double hotx = m.hotx;
     double hoty = m.hoty;
     if (m.image == null) {
@@ -1494,9 +1507,23 @@ class CursorPaint extends StatelessWidget {
       }
     }
 
+    final displayScale = c.scale.clamp(0.45, 2.0).toDouble();
+    final cursorImage = m.image ?? preDefaultCursor.image;
+    if (cursorImage == null) {
+      final px = m.x * c.scale + cx;
+      final py = m.y * c.scale + cy;
+      return CustomPaint(
+        painter: _KenDeskVectorCursorPainter(
+          x: px,
+          y: py,
+          scale: displayScale,
+        ),
+      );
+    }
+
     double x = (m.x - hotx) * c.scale + cx;
     double y = (m.y - hoty) * c.scale + cy;
-    double scale = 1.0;
+    double scale = displayScale;
     final isViewOriginal = c.viewStyle.style == kRemoteViewStyleOriginal;
     if (zoomCursor.value || isViewOriginal) {
       x = m.x - hotx + cx / c.scale;
@@ -1506,11 +1533,57 @@ class CursorPaint extends StatelessWidget {
 
     return CustomPaint(
       painter: ImagePainter(
-        image: m.image ?? preDefaultCursor.image,
+        image: cursorImage,
         x: x,
         y: y,
         scale: scale,
       ),
     );
+  }
+}
+
+class _KenDeskVectorCursorPainter extends CustomPainter {
+  final double x;
+  final double y;
+  final double scale;
+
+  _KenDeskVectorCursorPainter({
+    required this.x,
+    required this.y,
+    required this.scale,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(x, y);
+    canvas.scale(scale);
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(0, 20)
+      ..lineTo(5.2, 15.6)
+      ..lineTo(9.2, 23.5)
+      ..lineTo(12.2, 22.0)
+      ..lineTo(8.2, 14.2)
+      ..lineTo(14.5, 14.2)
+      ..close();
+    final fillPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+    final strokePaint = Paint()
+      ..color = const Color(0xFF064E3B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, fillPaint);
+    canvas.drawPath(path, strokePaint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _KenDeskVectorCursorPainter oldDelegate) {
+    return oldDelegate.x != x ||
+        oldDelegate.y != y ||
+        oldDelegate.scale != scale;
   }
 }

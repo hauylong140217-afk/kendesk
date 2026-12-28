@@ -2553,10 +2553,10 @@ class CanvasModel with ChangeNotifier {
     if (parent.target?.ffiModel.viewOnly == true) return;
     // If keyboard is not permitted, do not move cursor when mouse is moving.
     if (parent.target != null && parent.target!.ffiModel.keyboard) {
-      // Draw cursor if is not desktop.
-      if (!(isDesktop || isWebDesktop)) {
-        parent.target!.cursorModel.moveLocal(x, y);
-      } else {
+      // Always update CursorModel position on both desktop & mobile so the
+      // AnyDesk-style scaled remote cursor overlay tracks smoothly in real time.
+      parent.target!.cursorModel.moveLocal(x, y);
+      if (isDesktop || isWebDesktop) {
         try {
           RemoteCursorMovedState.find(id).value = false;
         } catch (e) {
