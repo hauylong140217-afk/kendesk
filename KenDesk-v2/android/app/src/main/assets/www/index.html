@@ -150,14 +150,17 @@
     const $ = id => document.getElementById(id);
     const defaultCfg = {
       peerId: String(Math.floor(100000000 + Math.random() * 899999999)),
-      serverUrl: 'ws://192.168.1.11:7890',
+      serverUrl: 'wss://kendesk-v2-signaling.onrender.com',
       dark: false,
       showCursor: true,
       savedDevices: [],
-      googleClientId: '',
+      googleClientId: '473553815201-3cgnejo1tah40cs5ra1f7bh3kmt8h2li.apps.googleusercontent.com',
       googleAccount: null,
     };
     let cfg = Object.assign({}, defaultCfg, JSON.parse(localStorage.getItem('kendesk_v2_mobile') || '{}'));
+    if (!cfg.serverUrl || cfg.serverUrl.startsWith('ws://192.168.') || cfg.serverUrl.startsWith('ws://127.0.0.1')) {
+      cfg.serverUrl = 'wss://kendesk-v2-signaling.onrender.com';
+    }
     const saveCfg = () => localStorage.setItem('kendesk_v2_mobile', JSON.stringify(cfg));
     const fmtId = s => String(s||'').replace(/\D/g,'').replace(/(\d{3})(?=\d)/g,'$1 ');
     const toast = m => { const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.add('hidden'),2200); };
