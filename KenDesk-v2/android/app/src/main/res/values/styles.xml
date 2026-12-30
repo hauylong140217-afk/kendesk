@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.KenDesk" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">#059669</item>
+        <item name="colorPrimaryDark">#064E3B</item>
+        <item name="colorAccent">#10B981</item>
+    </style>
+</resources>

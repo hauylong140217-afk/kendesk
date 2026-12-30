@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KenDesk Mobile</title>
+  <style>
+    :root {
+      --e950:#022C22; --e900:#064E3B; --e700:#047857; --e600:#059669; --e500:#10B981; --e400:#34D399;
+      --bg:#ECFDF5; --card:#FFFFFF; --alt:#F0FDF4; --text:#064E3B; --muted:#047857; --border:#A7F3D0;
+    }
+    body.dark { --bg:#071914; --card:#0D261F; --alt:#08201A; --text:#ECFDF5; --muted:#A7F3D0; --border:#1A4D3E; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; -webkit-tap-highlight-color:transparent; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+    .hdr { background:linear-gradient(135deg,var(--e900),var(--e700),var(--e500)); color:#fff; padding:16px 16px 20px; border-radius:0 0 22px 22px; box-shadow:0 6px 20px rgba(6,78,59,.25); }
+    .hdr-top { display:flex; align-items:center; justify-content:space-between; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .logo-k { width:38px; height:38px; border-radius:10px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; border:1.5px solid rgba(255,255,255,.35); }
+    .brand-title { font-size:20px; font-weight:800; }
+    .status-chip { display:flex; align-items:center; gap:6px; background:rgba(0,0,0,.25); padding:5px 11px; border-radius:99px; font-size:12px; font-weight:700; }
+    .dot { width:8px; height:8px; border-radius:50%; background:#F59E0B; }
+    .dot.ready { background:#34D399; box-shadow:0 0 8px #34D399; }
+    .dot.off { background:#F87171; }
+    .connect-card { margin-top:14px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); border-radius:16px; padding:14px; }
+    .connect-label { font-size:12px; font-weight:600; opacity:.9; margin-bottom:6px; }
+    .connect-row { display:flex; gap:8px; }
+    .inp { width:100%; padding:11px 13px; border-radius:12px; border:1.5px solid var(--border); background:var(--card); color:var(--text); font-size:15px; font-weight:700; outline:none; }
+    .btn-go { background:#fff; color:var(--e900); border:none; border-radius:12px; padding:0 18px; font-size:14px; font-weight:800; white-space:nowrap; }
+    .body { flex:1; padding:14px; display:flex; flex-direction:column; gap:12px; padding-bottom:76px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+    .card-title { font-size:14.5px; font-weight:800; display:flex; align-items:center; justify-content:space-between; }
+    .btn-em { background:linear-gradient(135deg,var(--e600),var(--e500)); color:#fff; border:none; border-radius:11px; padding:11px 14px; font-size:14px; font-weight:700; width:100%; }
+    .btn-out { background:transparent; color:var(--e600); border:1.5px solid var(--e600); border-radius:10px; padding:8px 12px; font-size:13px; font-weight:700; }
+    .dev-item { display:flex; align-items:center; justify-content:space-between; background:var(--alt); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
+    .dev-name { font-size:14px; font-weight:700; }
+    .dev-id { font-size:13px; font-weight:800; color:var(--e600); margin-top:2px; }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; height:60px; background:var(--card); border-top:1px solid var(--border); display:flex; z-index:20; }
+    .nav-btn { flex:1; border:none; background:transparent; color:var(--muted); font-size:12px; font-weight:700; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+    .nav-btn.active { color:var(--e600); }
+    .muted { font-size:12.5px; color:var(--muted); line-height:1.4; }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .hidden { display:none !important; }
+    /* Viewer + Dark-Emerald Glass Pill Dock */
+    .viewer { position:fixed; inset:0; background:#02140F; z-index:50; display:flex; flex-direction:column; }
+    .stage { position:relative; flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; touch-action:none; }
+    #remoteVideo { width:100%; height:100%; object-fit:contain; }
+    .cursor { position:absolute; top:0; left:0; pointer-events:none; transform-origin:0 0; z-index:55; filter:drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+    .pill-dock { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); z-index:60; display:flex; align-items:center; gap:8px; padding:8px 14px; background:rgba(6,78,59,.88); backdrop-filter:blur(12px); border:1px solid rgba(52,211,153,.4); border-radius:999px; box-shadow:0 8px 28px rgba(0,0,0,.5); }
+    .pill-btn { background:rgba(255,255,255,.15); color:#fff; border:none; border-radius:999px; padding:7px 12px; font-size:12.5px; font-weight:700; }
+    .pill-danger { background:#EF4444; }
+    .kb-proxy { position:fixed; bottom:-100px; opacity:0; }
+    .toast { position:fixed; bottom:74px; left:50%; transform:translateX(-50%); background:var(--e900); color:#fff; padding:8px 16px; border-radius:99px; font-size:13px; font-weight:700; z-index:99; }
+  </style>
+</head>
+<body>
+  <header class="hdr">
+    <div class="hdr-top">
+      <div class="brand">
+        <div class="logo-k">K</div>
+        <div>
+          <div class="brand-title">KenDesk</div>
+          <div style="font-size:11px;opacity:.85;">v2.1 • Mobile Remote</div>
+        </div>
+      </div>
+      <div class="status-chip"><span id="dot" class="dot"></span><span id="stTxt">Connecting...</span></div>
+    </div>
+    <div class="connect-card">
+      <div class="connect-label">Nhập ID máy tính cần điều khiển (Partner ID)</div>
+      <div class="connect-row">
+        <input id="partnerId" class="inp" type="tel" placeholder="123 456 789" />
+        <button id="btnGo" class="btn-go">Kết nối</button>
+      </div>
+      <div id="msgBox" style="font-size:12px;margin-top:6px;color:#FEF08A;font-weight:700;"></div>
+    </div>
+  </header>
+
+  <main class="body">
+    <!-- Tab 1: Saved PCs -->
+    <section id="paneHome" class="card">
+      <div class="card-title">
+        <span>☁️ Máy tính đã lưu (Google Sync)</span>
+        <button id="btnSyncTop" class="btn-out hidden" style="padding:4px 9px;font-size:11.5px;">🔄 Sync</button>
+      </div>
+      <div id="savedList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+
+    <!-- Tab 2: Google Account -->
+    <section id="paneGoogle" class="card hidden">
+      <div class="card-title"><span>☁️ Tài khoản Google & Lưu PC tự động</span></div>
+      <div id="gOut">
+        <p class="muted">Đăng nhập Google để tự động đồng bộ toàn bộ danh sách PC giữa Windows & Android qua Google Drive riêng tư.</p>
+        <input id="gClientId" class="inp" style="margin-top:8px;font-size:13px;" placeholder="Google OAuth Client ID (Android/Web)" />
+        <button id="btnGSignIn" class="btn-em" style="margin-top:10px;">G • Đăng nhập bằng Google</button>
+      </div>
+      <div id="gIn" class="hidden">
+        <div class="dev-item">
+          <div><div id="gName" class="dev-name">Google User</div><div id="gEmail" class="muted">email</div></div>
+          <button id="btnGOut" class="btn-out">Đăng xuất</button>
+        </div>
+        <button id="btnGSync" class="btn-em" style="margin-top:8px;">🔄 Đồng bộ danh sách PC ngay</button>
+      </div>
+    </section>
+
+    <!-- Tab 3: Settings -->
+    <section id="paneSettings" class="card hidden">
+      <div class="card-title"><span>⚙ Cài đặt KenDesk Mobile</span></div>
+      <div>
+        <div class="muted" style="margin-bottom:4px;">Địa chỉ KenDesk Signaling Server</div>
+        <input id="srvUrl" class="inp" style="font-size:13.5px;" placeholder="ws://192.168.1.11:7890" />
+      </div>
+      <div class="row">
+        <div><div class="dev-name">Chế độ tối (Emerald Dark)</div></div>
+        <input id="chkDark" type="checkbox" style="width:20px;height:20px;accent-color:#059669;" />
+      </div>
+      <div class="row">
+        <div><div class="dev-name">Con trỏ chuột bám theo (AnyDesk)</div></div>
+        <input id="chkCursor" type="checkbox" checked style="width:20px;height:20px;accent-color:#059669;" />
+      </div>
+      <button id="btnSaveCfg" class="btn-em">💾 Lưu & Kết nối lại</button>
+      <div class="muted">ID thiết bị này: <strong id="myIdLbl">---</strong></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-p="paneHome"><span>🖥️</span><span>Máy tính</span></button>
+    <button class="nav-btn" data-p="paneGoogle"><span>☁️</span><span>Google</span></button>
+    <button class="nav-btn" data-p="paneSettings"><span>⚙</span><span>Cài đặt</span></button>
+  </nav>
+
+  <!-- Remote Viewer + Dark-Emerald Glass Pill Dock -->
+  <div id="viewer" class="viewer hidden">
+    <div id="stage" class="stage">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <svg id="cursor" class="cursor hidden" viewBox="0 0 24 24" width="24" height="24">
+        <path d="M2 2 L2 20 L7.2 15.6 L11.2 23.2 L14.2 21.8 L10.2 14.2 L16.5 14.2 Z"
+              fill="#FFFFFF" stroke="#064E3B" stroke-width="1.8" stroke-linejoin="round" />
+      </svg>
+    </div>
+    <input id="kbProxy" class="kb-proxy" type="text" autocomplete="off" />
+    <div class="pill-dock">
+      <button id="btnRightClick" class="pill-btn">🖱 Phải</button>
+      <button id="btnKb" class="pill-btn">⌨ Phím</button>
+      <button id="btnEnd" class="pill-btn pill-danger">✕ Ngắt</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const defaultCfg = {
+      peerId: String(Math.floor(100000000 + Math.random() * 899999999)),
+      serverUrl: 'ws://192.168.1.11:7890',
+      dark: false,
+      showCursor: true,
+      savedDevices: [],
+      googleClientId: '',
+      googleAccount: null,
+    };
+    let cfg = Object.assign({}, defaultCfg, JSON.parse(localStorage.getItem('kendesk_v2_mobile') || '{}'));
+    const saveCfg = () => localStorage.setItem('kendesk_v2_mobile', JSON.stringify(cfg));
+    const fmtId = s => String(s||'').replace(/\D/g,'').replace(/(\d{3})(?=\d)/g,'$1 ');
+    const toast = m => { const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.add('hidden'),2200); };
+
+    let ws=null, pc=null, dc=null, targetId=null, lastNx=0.5, lastNy=0.5;
+
+    function applyUI() {
+      document.body.classList.toggle('dark', !!cfg.dark);
+      $('myIdLbl').textContent = fmtId(cfg.peerId);
+      $('srvUrl').value = cfg.serverUrl;
+      $('chkDark').checked = !!cfg.dark;
+      $('chkCursor').checked = cfg.showCursor !== false;
+      $('gClientId').value = cfg.googleClientId || '';
+      const hasG = !!(cfg.googleAccount && cfg.googleAccount.accessToken);
+      $('gOut').classList.toggle('hidden', hasG);
+      $('gIn').classList.toggle('hidden', !hasG);
+      $('btnSyncTop').classList.toggle('hidden', !hasG);
+      if (hasG) { $('gName').textContent = cfg.googleAccount.name || 'Google'; $('gEmail').textContent = cfg.googleAccount.email || ''; }
+      const box = $('savedList');
+      box.innerHTML = '';
+      if (!cfg.savedDevices.length) {
+        box.innerHTML = '<div class="muted">Chưa có PC nào được lưu. Kết nối PC hoặc đăng nhập Google để đồng bộ.</div>';
+      } else {
+        cfg.savedDevices.forEach(d => {
+          const el = document.createElement('div');
+          el.className = 'dev-item';
+          el.innerHTML = `<div><div class="dev-name">🖥️ ${d.name||'KenDesk PC'}</div><div class="dev-id">${fmtId(d.id)}</div></div><button class="btn-out">Kết nối</button>`;
+          el.querySelector('button').onclick = () => { $('partnerId').value = fmtId(d.id); connectTo(d.id); };
+          box.appendChild(el);
+        });
+      }
+    }
+
+    function connectWS() {
+      if (ws) { try{ws.close();}catch{} }
+      $('dot').className='dot'; $('stTxt').textContent='Connecting...';
+      try { ws = new WebSocket(cfg.serverUrl); } catch { $('dot').className='dot off'; $('stTxt').textContent='Offline'; setTimeout(connectWS,4000); return; }
+      ws.onopen = () => ws.send(JSON.stringify({ type:'register', id:cfg.peerId, name:'KenDesk Android' }));
+      ws.onmessage = async ev => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type==='registered') { $('dot').className='dot ready'; $('stTxt').textContent='Ready'; }
+        else if (msg.type==='connect-response') {
+          if (msg.status==='offline') $('msgBox').textContent='Máy đối tác đang tắt hoặc chưa mở KenDesk.';
+          else if (msg.status==='rejected') $('msgBox').textContent='Máy đối tác đã từ chối.';
+          else if (msg.status==='need-password' || msg.status==='wrong-password') {
+            const p = prompt(msg.status==='wrong-password' ? 'Sai mật khẩu! Nhập lại:' : 'Nhập mật khẩu máy đối tác:');
+            if (p !== null) connectTo(msg.fromId, p);
+          } else if (msg.status==='accepted') {
+            $('msgBox').textContent='';
+            await startWebRTC(msg.fromId, msg.fromName);
+          }
+        } else if (msg.type==='signal' && pc) {
+          if (msg.data.sdp && msg.data.sdp.type==='answer') await pc.setRemoteDescription(new RTCSessionDescription(msg.data.sdp));
+          else if (msg.data.ice) try{ await pc.addIceCandidate(new RTCIceCandidate(msg.data.ice)); }catch{}
+        } else if (msg.type==='end-session') endSession(false);
+      };
+      ws.onclose = () => { $('dot').className='dot off'; $('stTxt').textContent='Offline'; setTimeout(connectWS,4000); };
+    }
+
+    function connectTo(id, password='') {
+      targetId = String(id).replace(/\D/g,'');
+      if (targetId.length < 6) { $('msgBox').textContent='Nhập ID hợp lệ.'; return; }
+      if (!ws || ws.readyState!==1) { $('msgBox').textContent='Chưa kết nối được Signaling Server.'; return; }
+      $('msgBox').textContent='Đang chờ máy đối tác chấp nhận...';
+      ws.send(JSON.stringify({ type:'connect-request', targetId, password }));
+    }
+
+    async function startWebRTC(id, name) {
+      // Save PC locally + auto-sync Google Drive
+      const idx = cfg.savedDevices.findIndex(x=>x.id===id);
+      const entry = { id, name: name || `PC ${id.slice(-4)}`, lastConnectedAt: Date.now() };
+      if (idx>=0) cfg.savedDevices[idx]=entry; else cfg.savedDevices.unshift(entry);
+      saveCfg(); applyUI();
+      if (cfg.googleAccount && cfg.googleAccount.accessToken) syncGoogleDrive().catch(()=>{});
+
+      pc = new RTCPeerConnection({ iceServers:[{urls:'stun:stun.l.google.com:19302'}] });
+      pc.addTransceiver('video', { direction:'recvonly' });
+      dc = pc.createDataChannel('kendesk-input', { ordered:true });
+      dc.onmessage = ev => {
+        try { const m = JSON.parse(ev.data); if (m.t==='cur') drawCursor(m.x, m.y); } catch {}
+      };
+      pc.ontrack = e => { if (e.streams && e.streams[0]) $('remoteVideo').srcObject = e.streams[0]; };
+      pc.onicecandidate = e => { if (e.candidate) ws.send(JSON.stringify({ type:'signal', targetId:id, data:{ice:e.candidate} })); };
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      ws.send(JSON.stringify({ type:'signal', targetId:id, data:{sdp:pc.localDescription} }));
+      $('viewer').classList.remove('hidden');
+    }
+
+    function endSession(notify=true) {
+      if (notify && targetId && ws && ws.readyState===1) ws.send(JSON.stringify({ type:'end-session', targetId }));
+      if (pc) { try{pc.close();}catch{} pc=null; }
+      dc=null; targetId=null; $('remoteVideo').srcObject=null; $('viewer').classList.add('hidden');
+    }
+
+    function getVRect() {
+      const v=$('remoteVideo'), b=v.getBoundingClientRect(), vw=v.videoWidth||1920, vh=v.videoHeight||1080;
+      const sc=Math.min(b.width/vw, b.height/vh), dw=vw*sc, dh=vh*sc;
+      return { ox:b.left+(b.width-dw)/2, oy:b.top+(b.height-dh)/2, dw, dh, sc };
+    }
+    function drawCursor(nx, ny) {
+      if (cfg.showCursor === false) return;
+      const c=$('cursor'), st=$('stage').getBoundingClientRect(), vr=getVRect();
+      c.style.transform=`translate(${(vr.ox-st.left)+nx*vr.dw}px,${(vr.oy-st.top)+ny*vr.dh}px) scale(${Math.max(.55,Math.min(1.5,vr.sc*1.15))})`;
+      c.classList.remove('hidden');
+    }
+    const sendDC = o => { if (dc && dc.readyState==='open') dc.send(JSON.stringify(o)); };
+
+    const stage = $('stage');
+    stage.addEventListener('touchstart', e => {
+      if (e.touches.length===1) {
+        const t0=e.touches[0], vr=getVRect();
+        lastNx=Math.max(0,Math.min(1,(t0.clientX-vr.ox)/vr.dw));
+        lastNy=Math.max(0,Math.min(1,(t0.clientY-vr.oy)/vr.dh));
+        drawCursor(lastNx, lastNy);
+        sendDC({ t:'m', x:lastNx.toFixed(4), y:lastNy.toFixed(4) });
+        stage._moved=false;
+      }
+    }, {passive:true});
+    stage.addEventListener('touchmove', e => {
+      if (e.touches.length===1) {
+        const t0=e.touches[0], vr=getVRect();
+        lastNx=Math.max(0,Math.min(1,(t0.clientX-vr.ox)/vr.dw));
+        lastNy=Math.max(0,Math.min(1,(t0.clientY-vr.oy)/vr.dh));
+        drawCursor(lastNx, lastNy);
+        sendDC({ t:'m', x:lastNx.toFixed(4), y:lastNy.toFixed(4) });
+        stage._moved=true;
+      }
+    }, {passive:true});
+    stage.addEventListener('touchend', () => {
+      if (!stage._moved) {
+        sendDC({ t:'d', b:0, x:lastNx.toFixed(4), y:lastNy.toFixed(4) });
+        setTimeout(()=>sendDC({ t:'u', b:0, x:lastNx.toFixed(4), y:lastNy.toFixed(4) }), 35);
+      }
+    });
+
+    $('btnRightClick').onclick = () => {
+      sendDC({ t:'d', b:2, x:lastNx.toFixed(4), y:lastNy.toFixed(4) });
+      setTimeout(()=>sendDC({ t:'u', b:2, x:lastNx.toFixed(4), y:lastNy.toFixed(4) }), 35);
+    };
+    $('btnKb').onclick = () => $('kbProxy').focus();
+    $('kbProxy').addEventListener('keydown', e => { sendDC({ t:'kd', vk:e.keyCode }); setTimeout(()=>sendDC({ t:'ku', vk:e.keyCode }), 30); });
+    $('btnEnd').onclick = () => endSession(true);
+
+    // Google Drive AppData Sync
+    async function syncGoogleDrive() {
+      const token = cfg.googleAccount?.accessToken;
+      if (!token) return;
+      const lr = await fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27kendesk-devices.json%27&fields=files(id)', { headers:{Authorization:`Bearer ${token}`} });
+      const ld = await lr.json();
+      const f = (ld.files||[])[0];
+      let cloud = [];
+      if (f) {
+        const dr = await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`, { headers:{Authorization:`Bearer ${token}`} });
+        if (dr.ok) { const j = await dr.json(); if (Array.isArray(j.savedDevices)) cloud = j.savedDevices; }
+      }
+      const map = new Map();
+      [...cloud, ...cfg.savedDevices].forEach(d => { if (d && d.id) map.set(d.id, d); });
+      cfg.savedDevices = Array.from(map.values());
+      saveCfg(); applyUI();
+      toast('Đã đồng bộ PC với Google Drive!');
+    }
+
+    $('btnGSignIn').onclick = () => {
+      const cid = $('gClientId').value.trim();
+      if (!cid) { toast('Vui lòng nhập Google OAuth Client ID'); return; }
+      cfg.googleClientId = cid; saveCfg();
+      const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent('com.kendesk.v2:/oauth')}&response_type=code&scope=${encodeURIComponent('openid email profile https://www.googleapis.com/auth/drive.appdata')}`;
+      if (window.KenDeskAndroid) window.KenDeskAndroid.openExternalUrl(url);
+      else window.open(url, '_blank');
+    };
+    $('btnGSync').onclick = () => syncGoogleDrive();
+    $('btnSyncTop').onclick = () => syncGoogleDrive();
+    $('btnGOut').onclick = () => { cfg.googleAccount=null; saveCfg(); applyUI(); toast('Đã đăng xuất Google'); };
+
+    $('btnGo').onclick = () => connectTo($('partnerId').value);
+    $('btnSaveCfg').onclick = () => {
+      cfg.serverUrl = $('srvUrl').value.trim() || cfg.serverUrl;
+      cfg.dark = $('chkDark').checked;
+      cfg.showCursor = $('chkCursor').checked;
+      saveCfg(); applyUI(); connectWS(); toast('Đã lưu cài đặt!');
+    };
+
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        ['paneHome','paneGoogle','paneSettings'].forEach(p=>$(p).classList.toggle('hidden', p!==b.dataset.p));
+      };
+    });
+
+    window.onAndroidBack = () => {
+      if (!$('viewer').classList.contains('hidden')) { endSession(true); return true; }
+      return false;
+    };
+
+    applyUI();
+    connectWS();
+  </script>
+</body>
+</html>
