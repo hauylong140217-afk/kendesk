@@ -62,7 +62,14 @@
           <div style="font-size:11px;opacity:.85;">v2.1 • Mobile Remote</div>
         </div>
       </div>
-      <div class="status-chip"><span id="dot" class="dot"></span><span id="stTxt">Connecting...</span></div>
+      <div class="status-chip" id="statusChip">
+        <span id="dot" class="dot"></span>
+        <span id="stTxt">Đang nối (~20s)...</span>
+        <span id="btnSrvNote" style="margin-left:3px;background:rgba(255,255,255,.22);border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;">i</span>
+      </div>
+    </div>
+    <div style="font-size:11px;opacity:.88;margin-top:8px;line-height:1.35;">
+      ⓘ <em>Lưu ý: Server miễn phí tự ngủ sau 15 phút không dùng — mở lại chờ ~20–30 giây là tự Ready.</em>
     </div>
     <div class="connect-card">
       <div class="connect-label">Nhập ID máy tính cần điều khiển (Partner ID)</div>
@@ -357,8 +364,9 @@
       return false;
     };
 
-    applyUI();
-    connectWS();
+      $('statusChip').onclick = () => toast('Server miễn phí tự ngủ sau 15p rảnh — mở lại chờ ~20-30s để thức dậy!');
+      applyUI();
+      connectWS();
   </script>
 </body>
 </html>
