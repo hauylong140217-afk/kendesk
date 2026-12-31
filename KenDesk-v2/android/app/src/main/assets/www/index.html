@@ -145,6 +145,7 @@
     </div>
     <input id="kbProxy" class="kb-proxy" type="text" autocomplete="off" />
     <div class="pill-dock">
+      <span id="hwBadge" class="pill-btn hidden" style="background:rgba(16,185,129,.45);">🖱️ Chuột/Phím</span>
       <button id="btnRightClick" class="pill-btn">🖱 Phải</button>
       <button id="btnKb" class="pill-btn">⌨ Phím</button>
       <button id="btnEnd" class="pill-btn pill-danger">✕ Ngắt</button>
@@ -173,6 +174,23 @@
     const toast = m => { const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.add('hidden'),2200); };
 
     let ws=null, pc=null, dc=null, targetId=null, lastNx=0.5, lastNy=0.5;
+    let pendingIce=[], disconnectTimer=null, wsPingTimer=null, hwMouseMode=false;
+
+    const ICE_SERVERS = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turns:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+    ];
+
+    function enableHwMouseMode() {
+      if (hwMouseMode) return;
+      hwMouseMode = true;
+      $('hwBadge').classList.remove('hidden');
+      toast('Đã bật chế độ Chuột & Bàn phím gắn ngoài!');
+    }
 
     function applyUI() {
       document.body.classList.toggle('dark', !!cfg.dark);
@@ -205,7 +223,11 @@
       if (ws) { try{ws.close();}catch{} }
       $('dot').className='dot'; $('stTxt').textContent='Connecting...';
       try { ws = new WebSocket(cfg.serverUrl); } catch { $('dot').className='dot off'; $('stTxt').textContent='Offline'; setTimeout(connectWS,4000); return; }
-      ws.onopen = () => ws.send(JSON.stringify({ type:'register', id:cfg.peerId, name:'KenDesk Android' }));
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type:'register', id:cfg.peerId, name:'KenDesk Android' }));
+        clearInterval(wsPingTimer);
+        wsPingTimer = setInterval(() => { if (ws && ws.readyState===1) ws.send(JSON.stringify({ type:'ping' })); }, 20000);
+      };
       ws.onmessage = async ev => {
         const msg = JSON.parse(ev.data);
         if (msg.type==='registered') { $('dot').className='dot ready'; $('stTxt').textContent='Ready'; }
@@ -220,8 +242,14 @@
             await startWebRTC(msg.fromId, msg.fromName);
           }
         } else if (msg.type==='signal' && pc) {
-          if (msg.data.sdp && msg.data.sdp.type==='answer') await pc.setRemoteDescription(new RTCSessionDescription(msg.data.sdp));
-          else if (msg.data.ice) try{ await pc.addIceCandidate(new RTCIceCandidate(msg.data.ice)); }catch{}
+          if (msg.data.sdp && msg.data.sdp.type==='answer') {
+            await pc.setRemoteDescription(new RTCSessionDescription(msg.data.sdp));
+            for (const c of pendingIce) { try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch {} }
+            pendingIce = [];
+          } else if (msg.data.ice) {
+            if (pc.remoteDescription) { try{ await pc.addIceCandidate(new RTCIceCandidate(msg.data.ice)); }catch{} }
+            else pendingIce.push(msg.data.ice);
+          }
         } else if (msg.type==='end-session') endSession(false);
       };
       ws.onclose = () => { $('dot').className='dot off'; $('stTxt').textContent='Offline'; setTimeout(connectWS,4000); };
@@ -243,7 +271,8 @@
       saveCfg(); applyUI();
       if (cfg.googleAccount && cfg.googleAccount.accessToken) syncGoogleDrive().catch(()=>{});
 
-      pc = new RTCPeerConnection({ iceServers:[{urls:'stun:stun.l.google.com:19302'}] });
+      pendingIce = [];
+      pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
       pc.addTransceiver('video', { direction:'recvonly' });
       dc = pc.createDataChannel('kendesk-input', { ordered:true });
       dc.onmessage = ev => {
@@ -251,6 +280,15 @@
       };
       pc.ontrack = e => { if (e.streams && e.streams[0]) $('remoteVideo').srcObject = e.streams[0]; };
       pc.onicecandidate = e => { if (e.candidate) ws.send(JSON.stringify({ type:'signal', targetId:id, data:{ice:e.candidate} })); };
+      pc.onconnectionstatechange = () => {
+        const st = pc?.connectionState;
+        if (st==='connected') clearTimeout(disconnectTimer);
+        else if (st==='disconnected') {
+          clearTimeout(disconnectTimer);
+          disconnectTimer = setTimeout(() => { if (pc && ['disconnected','failed','closed'].includes(pc.connectionState)) endSession(false); }, 6000);
+        } else if (st==='failed' || st==='closed') endSession(false);
+      };
+      if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) enableHwMouseMode();
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       ws.send(JSON.stringify({ type:'signal', targetId:id, data:{sdp:pc.localDescription} }));
@@ -302,6 +340,58 @@
         sendDC({ t:'d', b:0, x:lastNx.toFixed(4), y:lastNy.toFixed(4) });
         setTimeout(()=>sendDC({ t:'u', b:0, x:lastNx.toFixed(4), y:lastNy.toFixed(4) }), 35);
       }
+    });
+
+    // Auto Hardware Mouse (OTG/Bluetooth mouse) + Touch support
+    stage.addEventListener('pointermove', e => {
+      if (e.pointerType === 'mouse') {
+        enableHwMouseMode();
+        const vr = getVRect();
+        lastNx = Math.max(0, Math.min(1, (e.clientX - vr.ox) / vr.dw));
+        lastNy = Math.max(0, Math.min(1, (e.clientY - vr.oy) / vr.dh));
+        drawCursor(lastNx, lastNy);
+        sendDC({ t:'m', x:lastNx.toFixed(4), y:lastNy.toFixed(4) });
+      }
+    });
+    stage.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') {
+        enableHwMouseMode();
+        e.preventDefault();
+        const vr = getVRect();
+        lastNx = Math.max(0, Math.min(1, (e.clientX - vr.ox) / vr.dw));
+        lastNy = Math.max(0, Math.min(1, (e.clientY - vr.oy) / vr.dh));
+        sendDC({ t:'d', b:e.button, x:lastNx.toFixed(4), y:lastNy.toFixed(4) });
+      }
+    });
+    stage.addEventListener('pointerup', e => {
+      if (e.pointerType === 'mouse') {
+        e.preventDefault();
+        const vr = getVRect();
+        lastNx = Math.max(0, Math.min(1, (e.clientX - vr.ox) / vr.dw));
+        lastNy = Math.max(0, Math.min(1, (e.clientY - vr.oy) / vr.dh));
+        sendDC({ t:'u', b:e.button, x:lastNx.toFixed(4), y:lastNy.toFixed(4) });
+      }
+    });
+    stage.addEventListener('contextmenu', e => e.preventDefault());
+    stage.addEventListener('wheel', e => {
+      enableHwMouseMode();
+      e.preventDefault();
+      sendDC({ t:'w', dy: e.deltaY > 0 ? -120 : 120 });
+    }, { passive: false });
+
+    // Auto Physical Keyboard (OTG/Bluetooth keyboard) on Android — auto-enables mouse-follow mode!
+    window.addEventListener('keydown', e => {
+      if ($('viewer').classList.contains('hidden')) return;
+      if (document.activeElement === $('kbProxy')) return;
+      enableHwMouseMode();
+      e.preventDefault();
+      sendDC({ t:'kd', vk:e.keyCode });
+    });
+    window.addEventListener('keyup', e => {
+      if ($('viewer').classList.contains('hidden')) return;
+      if (document.activeElement === $('kbProxy')) return;
+      e.preventDefault();
+      sendDC({ t:'ku', vk:e.keyCode });
     });
 
     $('btnRightClick').onclick = () => {
